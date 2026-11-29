@@ -75,7 +75,8 @@ code was removed ([ADR 0011](adr/0011-no-goal-model-player.md)).
 
 ## Hosting it yourself
 
-Any Linux server with Docker will do. Clone the repo, fill in `.env` (with `POSTGRES_PASSWORD` this time) and run
+Any Linux server with Docker will do. Clone the repo, fill in `.env` (with `POSTGRES_PASSWORD` and
+`POSTGRES_READER_PASSWORD` this time) and run
 `docker compose up -d --build`. That is all a server needs; the automatic deploys below are optional.
 
 To deploy from GitHub Actions like this repo does:
