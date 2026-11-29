@@ -87,6 +87,17 @@ describe("pollOdds", () => {
         expect(await repos.odds.latest("a".repeat(32))).toHaveLength(6);
     });
 
+    it("polls the reference books in the same call and stores their prices, but never bets at them", async () => {
+        const poll = deps([event(24 * 60, quotes("betsson", 2.9, 3.4, 3.2))]);
+        expect(await pollOdds(poll, "soccer_epl", "scan")).toMatchObject({ scannerBets: 0 });
+        expect(poll.source.odds).toHaveBeenCalledWith("soccer_epl", [
+            ...config.bookmakers,
+            ...config.referenceBookmakers,
+        ]);
+        expect((await repos.odds.latest("a".repeat(32))).map((row) => row.bookmaker)).toContain("betsson");
+        expect(await repos.bets.forPlayer(SCANNER)).toEqual([]);
+    });
+
     it("lets the scanner bet on value, once, and says so", async () => {
         const poll = deps([event(24 * 60, quotes("unibet_se", 2.9, 3.4, 2.75))]);
         expect(await pollOdds(poll, "soccer_epl", "scan")).toMatchObject({ scannerBets: 1 });
@@ -159,6 +170,7 @@ describe("pollOdds", () => {
         const tips: Tip[] = [];
         const poll = {
             ...deps([event(24 * 60, [...quotes("unibet_se", 2.9, 3.4, 2.75), ...quotes("nordicbet", 2.9, 3.4, 2.7)])]),
+            config: { ...config, bookmakers: [...config.bookmakers, "nordicbet"] },
             tip: (tip: Tip) => {
                 tips.push(tip);
                 return Promise.resolve();
@@ -197,7 +209,11 @@ describe("pollOdds", () => {
     it("locks exchange bets at the odds after commission", async () => {
         const poll = {
             ...deps([event(24 * 60, quotes("betfair_ex_eu", 2.9, 3.4, 2.8))]),
-            config: { ...config, exchangeCommission: { betfair_ex_eu: 0.05 } },
+            config: {
+                ...config,
+                bookmakers: [...config.bookmakers, "betfair_ex_eu"],
+                exchangeCommission: { betfair_ex_eu: 0.05 },
+            },
         };
         await pollOdds(poll, "soccer_epl", "scan");
         const [bet] = await repos.bets.forPlayer(SCANNER);

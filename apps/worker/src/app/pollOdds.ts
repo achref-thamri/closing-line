@@ -30,6 +30,7 @@ export interface PollOddsDeps {
     config: Pick<
         Config,
         | "bookmakers"
+        | "referenceBookmakers"
         | "sharpBookmaker"
         | "exchangeCommission"
         | "scanner"
@@ -58,7 +59,9 @@ export type PollReport =
  */
 export async function pollOdds(deps: PollOddsDeps, league: string, priority: CreditPriority): Promise<PollReport> {
     const { config } = deps;
-    const result = await deps.guard.spend(1, priority, () => deps.source.odds(league, config.bookmakers));
+    const result = await deps.guard.spend(1, priority, () =>
+        deps.source.odds(league, [...config.bookmakers, ...config.referenceBookmakers]),
+    );
     if (!result.ok) return { skipped: true, reason: result.reason };
 
     const now = deps.now();
@@ -76,18 +79,22 @@ export async function pollOdds(deps: PollOddsDeps, league: string, priority: Cre
     await deps.repos.odds.insert(
         result.data.flatMap((event) => snapshotsOf(event, now, isClosing(event) ? "closing" : "poll")),
     );
+    const events = result.data.map((event) => ({
+        ...event,
+        quotes: event.quotes.filter((quote) => config.bookmakers.includes(quote.bookmaker)),
+    }));
     // Read once per poll; each bet placed below takes its stake off, as the next query would have.
     const scanner = (await isScannerPaused(deps, now)) ? undefined : { availableOre: await scannerAvailableOre(deps) };
 
     const decisions: NewDecision[] = [];
     // Tips from earlier polls; read before this poll bets, so a new tip is not checked against its own prices.
-    const tipped = (await deps.repos.bets.open(result.data.map((event) => event.id))).filter(
+    const tipped = (await deps.repos.bets.open(events.map((event) => event.id))).filter(
         (bet) => bet.playerId === SCANNER && bet.market === "h2h" && bet.priceGoneAt === null,
     );
 
     // Stored in finally: if a later match throws, the bets already placed still have their decision rows.
     try {
-        for (const event of result.data) {
+        for (const event of events) {
             const minutes = Math.round(minutesToKickoff(event));
             if (minutes <= 0) continue;
             const closing = isClosing(event);
