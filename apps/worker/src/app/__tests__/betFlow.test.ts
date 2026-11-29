@@ -206,7 +206,7 @@ describe("logging a bet step by step", () => {
         expect(await repos.bets.forPlayer(`tg_${FRIEND}`)).toEqual([]);
     });
 
-    it("asks for the bookmaker again when typed too short, and notes stakes above the cap", async () => {
+    it("asks for the bookmaker again when typed too short, and rejects stakes above the cap", async () => {
         await tap(await flow.bet(OWNER), "Football", OWNER);
         let reply = await type("Ajax – PSV", OWNER);
         await tap(reply, "Shots", OWNER);
@@ -216,7 +216,11 @@ describe("logging a bet step by step", () => {
         await tap(reply, "ComeOn", OWNER);
         await type("5", OWNER);
         reply = await type("4000", OWNER);
-        expect((await tap(reply, "Lineup", OWNER)).text).toContain("Note: the stake is above the 3,000 kr cap.");
+        expect(reply.text).toBe("The stake is above the 3,000 kr limit. Enter a smaller stake.");
+        expect(await repos.bets.listing(10)).toEqual([]);
+        reply = await type("3000", OWNER);
+        expect(reply.text).toContain("Why did you take it?");
+        expect((await tap(reply, "Lineup", OWNER)).text).toContain("✅ Logged");
     });
 });
 
