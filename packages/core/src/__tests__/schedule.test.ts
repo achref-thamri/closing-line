@@ -46,6 +46,12 @@ describe("dueJobs", () => {
         expect(plan("2026-11-08T08:00:00Z", ["sync:2026-11-08"])).toEqual([]);
     });
 
+    it("also polls on Wednesday morning, for leagues with a match in the next five days", () => {
+        expect(plan("2026-11-04T08:00:00Z", ["sync:2026-11-04"])).toEqual(["morning:soccer_epl:2026-11-04"]);
+        expect(plan("2026-11-03T08:00:00Z", ["sync:2026-11-03"])).toEqual([]);
+        expect(plan("2026-10-28T08:00:00Z", ["sync:2026-10-28"])).toEqual([]);
+    });
+
     it("polls once per kickoff slot, 15 to 2 minutes before kickoff", () => {
         const done = [
             "sync:2026-11-07",
