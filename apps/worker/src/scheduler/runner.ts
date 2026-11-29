@@ -1,12 +1,10 @@
-import { dueJobs, type JobKind, type PlannedJob } from "@closing-line/core";
+import { dueJobs, type JobKind, PLAN_AHEAD_MS, type PlannedJob } from "@closing-line/core";
 import type { Repositories } from "@closing-line/db";
 import { messageOf } from "../lib/errors.ts";
 import type { Logger } from "../lib/logger.ts";
 import type { Notify } from "../lib/telegram.ts";
 
 const DAY_MS = 86_400_000;
-/** Fixtures this far ahead are enough to plan the next day's polls. */
-const PLAN_AHEAD_MS = 36 * 3_600_000;
 
 export interface JobOutcome {
     status: "succeeded" | "skipped";

@@ -13,7 +13,7 @@ export {
 export type { BrokenScannerRule, PriceQuote, ScannerRuleBet, ScannerRules, ValueBet, ValueOffer } from "./scanner.ts";
 export { availableFromTotals, bankrollSeries, playerStats, statsFromTotals, totalsOf } from "./metrics.ts";
 export type { BankrollPoint, MetricsBet, PlayerStats, PlayerTotals } from "./metrics.ts";
-export { dueJobs } from "./schedule.ts";
+export { dueJobs, PLAN_AHEAD_MS } from "./schedule.ts";
 export type { JobKind, PlanInput, PlannedJob, UpcomingFixture } from "./schedule.ts";
 export { heldProfitOre, isOutcome, OUTCOMES, outcomeOf, settle1x2, settlesFromScore, toOutcome } from "./settlement.ts";
 export type { BetStatus, MatchResult, Outcome, Settlement } from "./settlement.ts";

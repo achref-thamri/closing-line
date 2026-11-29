@@ -26,6 +26,10 @@ export interface PlanInput {
 const MINUTE_MS = 60_000;
 const SYNC_FROM_HOUR = 6;
 const MORNING_HOURS = [9, 12] as const;
+const MIDWEEK_POLL_WEEKDAY = 3;
+const MIDWEEK_POLL_AHEAD_MS = 5 * 86_400_000;
+/** How far ahead the planner needs scheduled fixtures. */
+export const PLAN_AHEAD_MS = MIDWEEK_POLL_AHEAD_MS;
 /**
  * The pre-kickoff poll gives the closing price (ADR 0006), so it runs as late as is safe: from 15 minutes before
  * kickoff, after team news is priced in, until 2 minutes before; never later.
@@ -41,7 +45,8 @@ const REMIND_HOUR = 10;
  * was down is skipped, never replayed late (stale odds would place bets on prices that no longer exist).
  * - `sync`: daily from 06:00 local (free fixture sync).
  * - `settle`: hourly from minute 15 (free; does nothing when no match is due).
- * - `morning_poll`: 09:00–12:00 local, per league with a match still to come that day.
+ * - `morning_poll`: 09:00–12:00 local, per league with a match still to come that day, and on Wednesdays per
+ *   league with a match in the next five days.
  * - `prekickoff_poll`: per league and kickoff time, 15 to 2 minutes before kickoff.
  * - `weekly_report`: Mondays from 08:00 local.
  * - `remind`: daily from 10:00 local (bettors' open bets to settle).
@@ -62,13 +67,15 @@ export function dueJobs(input: PlanInput): PlannedJob[] {
 
     if (local.hour >= MORNING_HOURS[0] && local.hour < MORNING_HOURS[1]) {
         for (const league of input.leagues) {
-            const matchToday = input.fixtures.some(
+            const due = input.fixtures.some(
                 (fixture) =>
                     fixture.league === league &&
                     fixture.kickoff > now &&
-                    localTime(fixture.kickoff, timeZone).date === local.date,
+                    (localTime(fixture.kickoff, timeZone).date === local.date ||
+                        (local.weekday === MIDWEEK_POLL_WEEKDAY &&
+                            fixture.kickoff.getTime() - now.getTime() <= MIDWEEK_POLL_AHEAD_MS)),
             );
-            if (matchToday) jobs.push({ key: `morning:${league}:${local.date}`, kind: "morning_poll", league });
+            if (due) jobs.push({ key: `morning:${league}:${local.date}`, kind: "morning_poll", league });
         }
     }
 

@@ -24,6 +24,26 @@ odds under 5 closed at about +6.0% CLV when taken 3-7 days out (15 prices, 80% b
 already returns matches that far out, so it costs no credits. Most of the early bets came from one poll, so the
 live record still has to confirm this. Past a week stays out because that's where the evidence is weakest.
 
+## A Wednesday morning poll (`dueJobs`)
+
+A league used to be polled on the morning of its match days and before each kickoff, nothing else. A league that
+only plays at weekends went unpolled from Sunday to Saturday morning, so its matches were seen 6-7 days out and then
+on match day. Replaying every Pinnacle, Unibet and LeoVegas price stored from 1 to 29 November through today's rules,
+counting one value price per match, outcome, book and window:
+
+| Seen before kickoff | Match polls | Value prices | Average CLV  | Beat the closing price |
+| ------------------- | ----------- | ------------ | ------------ | ---------------------- |
+| Under 12 hours      | 395         | 53           | +2.4% (±0.5) | 70%                    |
+| 12-48 hours         | 583         | 39           | +3.2% (±1.1) | 59%                    |
+| 48-96 hours         | 237         | 31           | +2.9% (±1.6) | 61%                    |
+| 4-7 days            | 347         | 21           | +4.0% (±1.0) | 81%                    |
+
+Every window closed positive. 85 of the 110 value prices showed up in one window only, so looking more often finds
+new prices, not the same ones sooner. 48-96 hours had the fewest polls and about the highest rate of value per poll.
+So on Wednesdays the morning poll also runs for every league with a match in the next five days, which reaches the
+weekend round 3-4 days out. It costs about 8 credits a week. The bets it places should be judged on their own once
+there are about 20.
+
 ## No outsiders: fair odds under 5 (`scanner.maxFairOdds`)
 
 Counting every 2%+ value bet at a flat stake over 2021/22 to 2024/25 in the six first live leagues (493 bets): odds
@@ -99,7 +119,8 @@ Pinnacle and all six Danish-licensed books price its matches. Greece and League 
 has no edge, and Scotland and League One give too few bets.
 
 Serie B and Belgium have no free football-data.org results, so they settle from The Odds API's scores, 2 credits a
-day. All eight leagues come to roughly 430 credits a month of the free plan's 500.
+day. All eight leagues come to roughly 430 credits a month of the free plan's 500, plus about 35 for the Wednesday
+poll.
 
 ## Tested and not added
 

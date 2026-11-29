@@ -38,7 +38,7 @@ also has to beat a simple benchmark that backs the favourite in every match.
 
 ```mermaid
 flowchart LR
-    S["06:00<br/>Fetch fixtures"] --> M["Match-day morning<br/>Odds poll"]
+    S["06:00<br/>Fetch fixtures"] --> M["Match-day and Wednesday<br/>morning odds poll"]
     M --> P["15 min before kickoff<br/>Odds poll + closing prices"]
     P --> R["Hourly<br/>Settle results"]
 ```
