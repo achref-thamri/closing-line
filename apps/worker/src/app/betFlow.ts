@@ -193,7 +193,16 @@ export class BetFlow implements ButtonHandler {
             case "stake": {
                 const amount = parseKroner(answer);
                 if (amount === undefined) return { text: "The stake in kroner, e.g. 1500" };
-                draft.stakeOre = toOre(amount);
+                const stakeOre = toOre(amount);
+                const capOre = toOre(
+                    this.deps.config.bettors.maxBankrollFraction * this.deps.config.bettors.startingBankroll,
+                );
+                if (stakeOre > capOre) {
+                    return {
+                        text: `The stake is above the ${kroner(capOre)} limit. Enter a smaller stake.`,
+                    };
+                }
+                draft.stakeOre = stakeOre;
                 return this.ask(pending, "reason");
             }
             case "sport":
@@ -482,9 +491,7 @@ export class BetFlow implements ButtonHandler {
                 text: `📝 ${name} logged:\n${card}\n${TAGS[tagKey].label}`,
             });
         }
-        const cap = toOre(this.deps.config.bettors.maxBankrollFraction * this.deps.config.bettors.startingBankroll);
-        const capNote = draft.stakeOre > cap ? `\nNote: the stake is above the ${kroner(cap)} cap.` : "";
-        return { text: `${card}\n\n✅ Logged as ${TAGS[tagKey].label}.${capNote}\n/log logs another.` };
+        return { text: `${card}\n\n✅ Logged as ${TAGS[tagKey].label}.\n/log logs another.` };
     }
 
     /** A bet the player logged in the last day with the same match, pick, bookmaker, odds and stake. */
