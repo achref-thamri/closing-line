@@ -61,6 +61,10 @@ const stakeRulesSchema = zod
 
 /** Pinnacle as the reference, plus the two books bets are actually placed at, so every tip is one that can be taken. */
 const DEFAULT_BOOKMAKERS = ["pinnacle", "unibet_se", "leovegas_se"];
+/** Polled for the market consensus only; never bet at. */
+const DEFAULT_REFERENCE_BOOKMAKERS = ["betsson", "nordicbet", "marathonbet", "sport888", "coolbet", "casumo"];
+/** One call names at most ten bookmakers, which costs one credit per market. */
+const MAX_BOOKMAKERS_PER_CALL = 10;
 
 /** Tunable settings with defaults. Money is in kroner. `prefault` runs nested defaults too. */
 export const settingsSchema = zod
@@ -80,8 +84,8 @@ export const settingsSchema = zod
                 { oddsApiKey: "soccer_italy_serie_b", name: "Serie B" },
                 { oddsApiKey: "soccer_belgium_first_div", name: "Belgian Pro League" },
             ]),
-        /** Up to 10 bookmakers cost one region's worth of credits per call. */
-        bookmakers: zod.array(zod.string().min(1)).min(2).max(10).default(DEFAULT_BOOKMAKERS),
+        bookmakers: zod.array(zod.string().min(1)).min(2).default(DEFAULT_BOOKMAKERS),
+        referenceBookmakers: zod.array(zod.string().min(1)).default(DEFAULT_REFERENCE_BOOKMAKERS),
         /** Reference bookmaker whose de-vigged prices count as fair. */
         sharpBookmaker: zod.string().min(1).default("pinnacle"),
         /** Commission on net winnings per exchange in `bookmakers`, e.g. { "betfair_ex_eu": 0.05 }. */
@@ -129,6 +133,10 @@ export const settingsSchema = zod
             })
             .prefault({}),
         timezone: zod.string().min(1).default("Europe/Copenhagen"),
+    })
+    .refine((settings) => settings.bookmakers.length + settings.referenceBookmakers.length <= MAX_BOOKMAKERS_PER_CALL, {
+        error: `bookmakers and referenceBookmakers together can name at most ${MAX_BOOKMAKERS_PER_CALL}`,
+        path: ["referenceBookmakers"],
     })
     .refine((settings) => settings.bookmakers.includes(settings.sharpBookmaker), {
         error: "sharpBookmaker must be one of bookmakers",

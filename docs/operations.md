@@ -49,13 +49,16 @@ JSON file at `CONFIG_PATH` overrides any of them and leaves the rest at their de
 
 The default bookmakers are Pinnacle, as the fair price, and Unibet and LeoVegas, the two books the bets are placed
 at. Both have a Danish licence, so winnings are tax-free, and money is in kroner. The scanner only bets at books in
-this list, so it should hold only books you can bet at. Somewhere else, pick up to
-ten from [The Odds API's list](https://the-odds-api.com/sports-odds-data/bookmaker-apis.html), keeping `pinnacle` as
-the fair price:
+this list, so it should hold only books you can bet at. `referenceBookmakers` (Betsson, NordicBet, Marathonbet, 888,
+Coolbet and Casumo) are polled in the same call for the market consensus and never bet at. The two lists together
+can name at most ten books, which keeps a poll at one credit. Somewhere else, pick from
+[The Odds API's list](https://the-odds-api.com/sports-odds-data/bookmaker-apis.html), keeping `pinnacle` as the fair
+price:
 
 ```json
 {
     "bookmakers": ["pinnacle", "williamhill", "betvictor", "paddypower", "skybet"],
+    "referenceBookmakers": ["betfair_ex_uk", "coral", "ladbrokes_uk"],
     "timezone": "Europe/London"
 }
 ```

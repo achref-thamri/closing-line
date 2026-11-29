@@ -106,9 +106,13 @@ describe("parseConfig", () => {
         expect(message).toContain("extra");
     });
 
-    it("rejects more than ten bookmakers, which would double the credit cost", () => {
-        const bookmakers = Array.from({ length: 11 }, (_, i) => (i === 0 ? "pinnacle" : `book${i}`));
-        expect(problemsOf(() => parseConfig(env, { bookmakers }))).toContain("settings bookmakers");
+    it("rejects more than ten bookmakers and reference books together, which would double the credit cost", () => {
+        const bookmakers = ["pinnacle", "unibet_se", "leovegas_se"];
+        const referenceBookmakers = Array.from({ length: 8 }, (_, i) => `book${i}`);
+        expect(problemsOf(() => parseConfig(env, { bookmakers, referenceBookmakers }))).toContain(
+            "settings referenceBookmakers",
+        );
+        expect(() => parseConfig(env, { bookmakers, referenceBookmakers: referenceBookmakers.slice(1) })).not.toThrow();
     });
 
     it("rejects stake rules that cannot produce a stake", () => {

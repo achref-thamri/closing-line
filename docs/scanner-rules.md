@@ -83,6 +83,13 @@ taken at. Until 22 November it also polled NordicBet, Marathonbet, Betsson and 8
 and 18 of its first 116 bets went there: a record built partly on prices nobody here could take. Those bets now count
 as old rules. Unibet and LeoVegas carried 98 bets at +2.9% average CLV.
 
+Since 30 November the same call also reads six reference books (`referenceBookmakers`: Betsson, NordicBet,
+Marathonbet, 888, Coolbet and Casumo). Their prices are stored and never bet at. They are there to test a consensus
+rule on new data: in football-data.co.uk's files, when Pinnacle's early price sat more than 3% below the market
+average, the scanner's 1.5%+ value prices closed at -2.5% CLV (14 prices, 2021/22-2022/23) and -1.1% (46 prices,
+2023/24-2025/26), against +0.7% and +1.1% for all of them. Pinnacle alone disagreeing with the market looks like
+Pinnacle being wrong. Up to ten books cost one credit per call, so this is free.
+
 ## Leagues (`leagues`)
 
 The first back-test picked the Premier League, Championship, Bundesliga and La Liga, with Serie A (21 bets, +4.0%
