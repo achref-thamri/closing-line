@@ -128,6 +128,15 @@ describe("settleBets for a league without football-data.org results", () => {
 });
 
 describe("settleBets", () => {
+    it("settles an overdue match instead of forgetting fixtures older than seven days", async () => {
+        await bet(SCANNER, id("a"), "home", 2.1);
+        now = new Date("2026-11-20T21:00:00Z");
+        const results = [finished(["Brentford FC"], ["Nottingham Forest FC"], 2, 0)];
+
+        expect(await settleBets(deps(results))).toMatchObject({ settledBets: 1, unmatched: [] });
+        expect(await repos.bets.forPlayer(SCANNER)).toMatchObject([{ status: "won" }]);
+    });
+
     it("settles a match the results feed leaves in play from The Odds API's scores, in the 22:00 UTC run", async () => {
         await bet(SCANNER, id("a"), "home", 2.1);
         const stuck = { ...finished(["Brentford FC"], ["Nottingham Forest FC"], 0, 0), status: "pending" as const };

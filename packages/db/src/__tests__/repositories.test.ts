@@ -121,6 +121,17 @@ describe("fixtures", () => {
         expect((await repos.fixtures.between(from, to, "scheduled")).map((row) => row.id)).toEqual(["evt1"]);
     });
 
+    it("finds all scheduled fixtures past a cutoff without a short lookback window", async () => {
+        await repos.fixtures.upsert([
+            { ...fixture, kickoff: new Date("2026-10-31T15:00:00Z") },
+            { ...fixture, id: "evt2", kickoff: new Date("2026-11-09T14:00:00Z") },
+        ]);
+        expect((await repos.fixtures.scheduledBefore(new Date("2026-11-20T21:00:00Z"))).map((row) => row.id)).toEqual([
+            "evt1",
+            "evt2",
+        ]);
+    });
+
     it("refuses a finished fixture without a score", async () => {
         await expect(handle.db.execute("update fixtures set status = 'finished' where id = 'evt1'")).rejects.toThrow();
     });
