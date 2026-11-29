@@ -16,6 +16,8 @@ that no longer exists.
 - For the value scanner, the go-live check counts only settled bets that today's rules would still place
   (`meetsScannerRules` in core: a bookmaker still polled, the time before kickoff, not in the closing window, the fair
   odds cap and the Kelly minimum, as described in [docs/scanner-rules.md](../scanner-rules.md)).
+- Each scanner bet stores the effective scanner settings in `scanner_rules`. Historical dashboard checks use that
+  snapshot; bets placed before the column existed fall back to the dashboard defaults.
 - The dashboard shows the check at the top, each rule met or not, with average CLV and its 95% range. The
   all-time figures stay on the scanner's card next to the today's-rules CLV, and older bets are marked "old rules" in
   the table. Nothing is deleted or rewritten.
@@ -27,4 +29,5 @@ that no longer exists.
 - The count toward 300 is lower than the scanner's total, so going live takes a little longer.
 - A future rule change moves bets out of (or into) the count. That is deliberate: the check always describes the
   scanner as it runs now. A change that drops many bets should be weighed with this in mind.
-- The dashboard reads the rules from the config defaults, not the worker's settings file.
+- The dashboard uses a bet's stored snapshot for bets created after this migration and config defaults only for older
+  bets that have no snapshot.

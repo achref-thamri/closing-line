@@ -95,6 +95,12 @@ describe("pollOdds", () => {
         const [bet] = await repos.bets.forPlayer(SCANNER);
         expect(bet).toMatchObject({ selection: "away", bookmaker: "unibet_se", lockedOdds: 2.75, status: "open" });
         expect(bet?.edgeAtBet).toBeGreaterThan(0.03);
+        expect(bet?.scannerRules).toMatchObject({
+            maxHoursToKickoff: 168,
+            closingWindowMinutes: 45,
+            maxFairOdds: 5,
+            bookmakers: ["pinnacle", "unibet_se", "leovegas_se"],
+        });
         // Edge 8.2% seen, 3.5% likely kept: full Kelly 2.0%, quarter 0.5% of 10,000 kr is 50 kr.
         expect(bet?.stakeOre).toBe(5_000);
         expect(messages).toEqual([

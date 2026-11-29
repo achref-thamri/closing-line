@@ -1,0 +1,1 @@
+ALTER TABLE "bets" ADD COLUMN "scanner_rules" jsonb;

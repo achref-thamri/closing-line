@@ -189,6 +189,13 @@ async function scannerBets(
             bookmaker: value.bookmaker,
             sharpFairOddsAtBet: value.fairOdds,
             edgeAtBet: value.edge,
+            scannerRules: {
+                maxHoursToKickoff: config.scanner.maxHoursToKickoff,
+                closingWindowMinutes: config.closingWindowMinutes,
+                maxFairOdds: config.scanner.maxFairOdds,
+                minKellyFraction: config.scanner.minKellyFraction,
+                bookmakers: config.bookmakers,
+            },
         });
         if (!bet) continue;
         placed++;

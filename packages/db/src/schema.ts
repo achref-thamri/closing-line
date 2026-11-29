@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import type { ScannerRules } from "@closing-line/core";
 import {
     bigint,
     boolean,
@@ -129,6 +130,8 @@ export const bets = pgTable(
         bookmaker: text().notNull(),
         sharpFairOddsAtBet: doublePrecision("sharp_fair_odds_at_bet"),
         edgeAtBet: doublePrecision("edge_at_bet"),
+        /** The effective scanner settings when an automated scanner bet was placed. */
+        scannerRules: jsonb("scanner_rules").$type<ScannerRules | null>(),
         selfReported: boolean("self_reported").notNull().default(false),
         tag: betTag(),
         /** When the bettor logged the bet. */

@@ -133,6 +133,8 @@ export interface ScannerRuleBet {
     lockedOdds: number;
     sharpFairOddsAtBet: number | null;
     bookmaker: string;
+    /** The effective settings at placement. Older bets may omit this and are checked against supplied rules. */
+    scannerRules?: ScannerRules | null;
 }
 
 /** The rule a bet breaks under today's scanner settings. */
@@ -150,12 +152,13 @@ export function brokenScannerRule(
 ): BrokenScannerRule | undefined {
     if (!isOutcome(bet.selection) || bet.sharpFairOddsAtBet === null) return undefined;
     const selection = bet.selection;
-    if (!rules.bookmakers.includes(bet.bookmaker)) return "other_bookmaker";
+    const effective = bet.scannerRules ?? rules;
+    if (!effective.bookmakers.includes(bet.bookmaker)) return "other_bookmaker";
     const minutesOut = (kickoff.getTime() - bet.createdAt.getTime()) / 60_000;
-    if (minutesOut > rules.maxHoursToKickoff * 60) return "too_early";
-    if (minutesOut <= rules.closingWindowMinutes) return "too_late";
-    if (bet.sharpFairOddsAtBet >= rules.maxFairOdds) return "outsider";
-    if (kellyFraction(bet.lockedOdds, 1 / bet.sharpFairOddsAtBet) < rules.minKellyFraction[selection]) {
+    if (minutesOut > effective.maxHoursToKickoff * 60) return "too_early";
+    if (minutesOut <= effective.closingWindowMinutes) return "too_late";
+    if (bet.sharpFairOddsAtBet >= effective.maxFairOdds) return "outsider";
+    if (kellyFraction(bet.lockedOdds, 1 / bet.sharpFairOddsAtBet) < effective.minKellyFraction[selection]) {
         return "small_kelly";
     }
     return undefined;

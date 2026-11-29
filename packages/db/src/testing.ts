@@ -20,6 +20,7 @@ export function testBet(overrides: Partial<Bet> = {}): Bet {
         bookmaker: "unibet_se",
         sharpFairOddsAtBet: 2.0,
         edgeAtBet: 0.05,
+        scannerRules: null,
         selfReported: false,
         tag: null,
         receivedAt: null,

@@ -193,4 +193,20 @@ describe("brokenScannerRule", () => {
         );
         expect(brokenScannerRule({ ...bet, bookmaker: "marathonbet" }, kickoff, rules)).toBe("other_bookmaker");
     });
+
+    it("uses the rule snapshot stored with a bet instead of current dashboard rules", () => {
+        const snapshot = {
+            ...rules,
+            maxHoursToKickoff: 168,
+            closingWindowMinutes: 45,
+            bookmakers: ["pinnacle", "marathonbet"],
+        };
+        expect(
+            brokenScannerRule(
+                { ...bet, createdAt: at(100), bookmaker: "marathonbet", scannerRules: snapshot },
+                kickoff,
+                rules,
+            ),
+        ).toBeUndefined();
+    });
 });

@@ -148,6 +148,13 @@
             "when": 1795346438393,
             "tag": "0020_money_as_bigint",
             "breakpoints": true
+        },
+        {
+            "idx": 21,
+            "version": "7",
+            "when": 1795992253724,
+            "tag": "0021_scanner_rules_snapshot",
+            "breakpoints": true
         }
     ]
 }
