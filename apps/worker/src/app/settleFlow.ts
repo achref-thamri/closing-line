@@ -85,13 +85,17 @@ export class SettleFlow implements ButtonHandler {
         if (!stored.success) return undefined;
         const amount = parseKroner(text);
         if (amount === undefined) return { text: "Reply with just the amount, e.g. 2557 or 2.557,17." };
-        await this.deps.repos.chats.remove(chatId, "cashout");
         const bet = await this.ownBet(chatId, stored.data.betId);
-        if (bet?.status !== "open") return { text: "That bet is already settled." };
-        return this.cashOut(chatId, bet, toOre(amount));
+        if (bet?.status !== "open") {
+            await this.deps.repos.chats.remove(chatId, "cashout");
+            return { text: "That bet is already settled." };
+        }
+        const result = await this.cashOut(chatId, bet, toOre(amount));
+        if (result.settled) await this.deps.repos.chats.remove(chatId, "cashout");
+        return result;
     }
 
-    private async cashOut(chatId: number, bet: Bet, offerOre: number): Promise<Reply> {
+    private async cashOut(chatId: number, bet: Bet, offerOre: number): Promise<Reply & { settled: boolean }> {
         const implied = impliedOddsFromCashout(bet, offerOre);
         const settled = await this.settle(chatId, bet, {
             status: "cashed_out",
@@ -100,13 +104,14 @@ export class SettleFlow implements ButtonHandler {
             ...(implied === undefined ? {} : { impliedCurrentOdds: implied }),
         });
         // Settled meanwhile (another tap): no price move or hold-or-not question for a cash-out that didn't happen.
-        if (!settled.settled) return { text: settled.text };
+        if (!settled.settled) return { text: settled.text, settled: false };
         const move =
             implied === undefined
                 ? ""
                 : `\nThe cash-out implies the price moved from ${bet.lockedOdds.toFixed(2)} to about ${implied.toFixed(2)}.`;
         return {
             text: `${settled.text}${move}\n\nHow did the bet itself end?`,
+            settled: true,
             keyboard: [
                 [
                     { text: "Would have won", data: `hd:${bet.id}:w` },
