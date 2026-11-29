@@ -9,8 +9,10 @@ services:
             POSTGRES_USER: closing_line
             POSTGRES_DB: closing_line
             POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+            POSTGRES_READER_PASSWORD: ${POSTGRES_READER_PASSWORD:?set POSTGRES_READER_PASSWORD in .env}
         volumes:
             - pgdata:/var/lib/postgresql
+            - ./docker/create-readonly-role.sh:/docker-entrypoint-initdb.d/create-readonly-role.sh:ro
         healthcheck:
             test: ["CMD", "pg_isready", "-U", "closing_line", "-d", "closing_line"]
             interval: 10s
@@ -46,6 +48,28 @@ services:
         mem_limit: 512m
         logging: *logging
 
+    reader-role:
+        image: postgres:18@sha256:bd5dfa494a5a259704365813dbfa5fa6b3e69be7348d43b547f540c730478583
+        restart: "no"
+        init: true
+        entrypoint: ["/bin/sh", "/create-readonly-role.sh"]
+        environment:
+            PGHOST: postgres
+            PGPORT: 5432
+            PGDATABASE: closing_line
+            PGUSER: closing_line
+            PGPASSWORD: ${POSTGRES_PASSWORD}
+            POSTGRES_USER: closing_line
+            POSTGRES_DB: closing_line
+            POSTGRES_READER_PASSWORD: ${POSTGRES_READER_PASSWORD:?set POSTGRES_READER_PASSWORD in .env}
+        volumes:
+            - ./docker/create-readonly-role.sh:/create-readonly-role.sh:ro
+        depends_on:
+            postgres:
+                condition: service_healthy
+        mem_limit: 128m
+        logging: *logging
+
     web:
         build:
             context: .
@@ -54,13 +78,15 @@ services:
         restart: unless-stopped
         init: true
         environment:
-            DATABASE_URL: postgres://closing_line:${POSTGRES_PASSWORD}@postgres:5432/closing_line
+            DATABASE_URL: postgres://closing_line_reader:${POSTGRES_READER_PASSWORD}@postgres:5432/closing_line
         # Only on the server's loopback: open it through an SSH tunnel (see docs/operations.md).
         ports:
             - "127.0.0.1:3000:3000"
         depends_on:
             postgres:
                 condition: service_healthy
+            reader-role:
+                condition: service_completed_successfully
         mem_limit: 384m
         logging: *logging
 

@@ -53,6 +53,7 @@ jobs:
                   TELEGRAM_BOT_TOKEN=1:ci-fake
                   TELEGRAM_OWNER_CHAT_ID=1
                   POSTGRES_PASSWORD=ci-password
+                  POSTGRES_READER_PASSWORD=ci-reader-password
                   ENV
             - run: docker compose build worker web
             - name: Start Postgres, the worker and the dashboard
