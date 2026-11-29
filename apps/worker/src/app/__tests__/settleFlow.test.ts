@@ -186,4 +186,33 @@ describe("restarts", () => {
         expect((await flow.amount(FRIEND, "2557"))?.text).toContain("💰 cashed out");
         expect((await repos.bets.get(bet.id))?.status).toBe("cashed_out");
     });
+
+    it("keeps the cash-out session when the settlement write fails", async () => {
+        const bet = await place();
+        await flow.tap(FRIEND, `st:${bet.id}:c`);
+        flow = new SettleFlow({
+            repos: {
+                ...repos,
+                bets: {
+                    ...repos.bets,
+                    settle: () => Promise.reject(new Error("database unavailable")),
+                },
+            },
+            messenger: {
+                send: (chatId, reply) => {
+                    sent.push({ chatId, reply });
+                    return Promise.resolve();
+                },
+            },
+            ownerChatId: OWNER,
+            logger: silentLogger,
+            now: () => now,
+        });
+
+        await expect(flow.amount(FRIEND, "2557")).rejects.toThrow("database unavailable");
+        expect(await repos.chats.get(FRIEND, "cashout")).toEqual({
+            value: { betId: bet.id },
+            updatedAt: now,
+        });
+    });
 });

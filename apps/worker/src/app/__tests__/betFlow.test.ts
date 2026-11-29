@@ -383,6 +383,39 @@ describe("undo and twins", () => {
 });
 
 describe("restarts", () => {
+    it("keeps a completed draft when placing it fails", async () => {
+        await letFriendIn();
+        await tap(await flow.bet(FRIEND), "Football");
+        await tap(await type("Ajax – PSV"), "Corners");
+        const book = await type("over 2.5");
+        await tap(book, "Bet25");
+        await type("2");
+        const reason = await type("500");
+        flow = new BetFlow({
+            repos: {
+                ...repos,
+                bets: {
+                    ...repos.bets,
+                    place: () => Promise.reject(new Error("database unavailable")),
+                },
+            },
+            bettors,
+            config,
+            messenger: {
+                send: (chatId, reply) => {
+                    sent.push({ chatId, reply });
+                    return Promise.resolve();
+                },
+            },
+            logger: silentLogger,
+            now: () => clock,
+        });
+
+        await expect(tap(reason, "Lineup")).rejects.toThrow("database unavailable");
+        expect(await repos.chats.get(FRIEND, "bet_draft")).toBeDefined();
+        expect(await repos.bets.listing(10)).toEqual([]);
+    });
+
     it("carries on with a bet half entered before a restart", async () => {
         await letFriendIn();
         await tap(await flow.bet(FRIEND), "Football");

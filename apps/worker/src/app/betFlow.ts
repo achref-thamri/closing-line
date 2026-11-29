@@ -472,8 +472,12 @@ export class BetFlow implements ButtonHandler {
                 keyboard: [[{ text: "Yes, it is a second bet", data: `t:${tagKey}:again` }], [CANCEL]],
             };
         }
+        const placed = await this.deps.repos.bets.place(bet);
+        if (!placed) {
+            await this.deps.repos.chats.remove(chatId, "bet_draft");
+            return { text: `${card}\n\nThis bet was already logged, so no duplicate was added.` };
+        }
         await this.deps.repos.chats.remove(chatId, "bet_draft");
-        await this.deps.repos.bets.place(bet);
         this.deps.logger.info({ playerId, bookmaker: draft.bookmaker, market: draft.market }, "bet logged");
         if (chatId !== this.ownerChatId) {
             // Telegram chats with a bot are private, so the owner hears about other bettors' bets from the bot.
