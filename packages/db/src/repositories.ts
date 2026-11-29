@@ -101,6 +101,13 @@ export function createRepositories(db: Database) {
                     )
                     .then((rows) => rows.map((row) => row.fixture));
             },
+            scheduledBefore(to: Date): Promise<Fixture[]> {
+                return db
+                    .select()
+                    .from(fixtures)
+                    .where(and(eq(fixtures.status, "scheduled"), lt(fixtures.kickoff, to)))
+                    .orderBy(fixtures.kickoff);
+            },
             between(from: Date, to: Date, status?: Fixture["status"]): Promise<Fixture[]> {
                 return db
                     .select()

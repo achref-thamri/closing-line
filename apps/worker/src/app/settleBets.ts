@@ -19,8 +19,6 @@ const ALERT_UNMATCHED_AFTER_MS = 6 * HOUR_MS;
 const ALERTED_KEY = "unmatched_alerted";
 /** A match the results feed still shows as not finished this long after kickoff is stuck there. */
 const STUCK_AFTER_MS = 6 * HOUR_MS;
-/** Look back this far for fixtures still waiting for a result. */
-const LOOKBACK_MS = 7 * 24 * HOUR_MS;
 const KICKOFF_TOLERANCE_MS = 3 * HOUR_MS;
 /**
  * Leagues without a football-data.org code settle from The Odds API's scores, which cost credits, so they are
@@ -54,11 +52,7 @@ export interface SettleReport {
  */
 export async function settleBets(deps: SettleBetsDeps): Promise<SettleReport> {
     const now = deps.now();
-    const due = await deps.repos.fixtures.between(
-        new Date(now.getTime() - LOOKBACK_MS),
-        new Date(now.getTime() - FINISHED_AFTER_MS),
-        "scheduled",
-    );
+    const due = await deps.repos.fixtures.scheduledBefore(new Date(now.getTime() - FINISHED_AFTER_MS));
     const report: SettleReport = { fixtures: 0, settledBets: 0, unmatched: [] };
     const lines: string[] = [];
     const failures: string[] = [];
