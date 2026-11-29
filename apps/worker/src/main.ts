@@ -36,17 +36,24 @@ let timer: NodeJS.Timeout | undefined;
 function schedule(): void {
     timer = setTimeout(
         () => {
-            const now = new Date();
-            writeFileSync(config.heartbeatPath, now.toISOString());
-            // No ping while Telegram polling is down: nobody can log bets, so healthchecks.io should raise its
-            // missing-ping alert even though the scheduler still runs.
-            if (polling.isUp()) ping?.(now);
-            backupCheck?.(now);
+            let tickSucceeded = false;
             running ??= tick(worker.runner)
+                .then(() => {
+                    tickSucceeded = true;
+                })
                 .catch((error: unknown) => {
                     logger.error({ error: messageOf(error) }, "tick failed");
                 })
                 .finally(() => {
+                    if (!tickSucceeded) {
+                        running = undefined;
+                        return;
+                    }
+                    writeFileSync(config.heartbeatPath, new Date().toISOString());
+                    // No ping while Telegram polling is down: nobody can log bets, so healthchecks.io should raise
+                    // its missing-ping alert even though the scheduler or database may still run.
+                    if (polling.isUp()) ping?.(new Date());
+                    backupCheck?.(new Date());
                     running = undefined;
                 });
             schedule();
