@@ -3,7 +3,7 @@
 name: closing-line
 services:
     postgres:
-        image: postgres:18@sha256:bd5dfa494a5a259704365813dbfa5fa6b3e69be7348d43b547f540c730478583
+        image: postgres:18@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
         restart: unless-stopped
         environment:
             POSTGRES_USER: closing_line
@@ -49,7 +49,7 @@ services:
         logging: *logging
 
     reader-role:
-        image: postgres:18@sha256:bd5dfa494a5a259704365813dbfa5fa6b3e69be7348d43b547f540c730478583
+        image: postgres:18@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
         restart: "no"
         init: true
         entrypoint: ["/bin/sh", "/create-readonly-role.sh"]
@@ -91,7 +91,7 @@ services:
         logging: *logging
 
     backup:
-        image: postgres:18@sha256:bd5dfa494a5a259704365813dbfa5fa6b3e69be7348d43b547f540c730478583
+        image: postgres:18@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
         restart: unless-stopped
         init: true
         entrypoint: ["/bin/sh", "/backup.sh"]
