@@ -37,7 +37,11 @@ fi
 cp "$shipped" "$manifest"
 
 cd "$APP_DIR"
-docker compose up -d --build --remove-orphans
+docker compose build
+# Stop the worker while Postgres still runs: a new Postgres image recreates it first, and the worker's clean-shutdown
+# write would then fail and the next start would alert about a crash.
+docker compose stop worker
+docker compose up -d --remove-orphans
 if $backup_changed; then
     docker compose up -d --no-deps --force-recreate backup
     echo "backup.sh changed: backup container recreated"
