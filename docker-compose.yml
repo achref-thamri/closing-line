@@ -64,6 +64,8 @@ services:
             POSTGRES_READER_PASSWORD: ${POSTGRES_READER_PASSWORD:?set POSTGRES_READER_PASSWORD in .env}
         volumes:
             - ./docker/create-readonly-role.sh:/create-readonly-role.sh:ro
+        tmpfs:
+            - /var/lib/postgresql
         depends_on:
             postgres:
                 condition: service_healthy
