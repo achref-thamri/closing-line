@@ -42,7 +42,7 @@ The scanner runs each price through these checks. Failing any one is a pass, sto
 ([ADR 0010](adr/0010-record-every-decision.md)).
 
 ```mermaid
-flowchart TD
+flowchart LR
     W["Kickoff within a week?"] -- yes --> A["Pinnacle has a price<br/>from the last 10 minutes?"]
     A -- yes --> B["Fair odds under 5?"]
     B -- yes --> C["Edge at least 2%?"]
