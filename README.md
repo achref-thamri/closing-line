@@ -93,6 +93,36 @@ least three months, with positive average CLV, a better ROI than the favourite b
 For the scanner, only bets its current rules would still place count (ADR 0012). The dashboard shows where each
 player stands.
 
+## What the data shows
+
+- Every rule in the scanner has evidence behind it, from past seasons and the live record, with the figures in
+  [scanner rules](docs/scanner-rules.md). Rules that didn't hold up, like over/under 2.5 and Betfair as a tip book,
+  are listed there too.
+- Prices taken 4-7 days before kickoff have beaten the closing price most often.
+- A goal model of its own doesn't beat Pinnacle's prices ([ADR 0011](docs/adr/0011-no-goal-model-player.md)), so
+  the scanner only looks for slow or generous bookmakers.
+
+## Limits
+
+- Paper money only. Bookmakers limit accounts that keep beating them, so a record that works may not survive real
+  stakes.
+- It can't find mistakes the whole market makes, only bookmakers lagging Pinnacle.
+- A few hundred bets still leave a wide range on the true CLV.
+
+## Reading the code
+
+Five files that show how it works:
+
+- [`packages/core/src/scanner.ts`](packages/core/src/scanner.ts): fair prices, value bets and the scanner's rules
+- [`apps/worker/src/app/pollOdds.ts`](apps/worker/src/app/pollOdds.ts): one odds poll, from prices to bets and tips
+- [`packages/core/src/schedule.ts`](packages/core/src/schedule.ts): which jobs are due, as a pure function
+- [`apps/worker/src/app/creditGuard.ts`](apps/worker/src/app/creditGuard.ts): keeping a free API quota alive for a month
+- [`packages/core/src/goLive.ts`](packages/core/src/goLive.ts): the rule a player must pass before real money
+
+And the three hardest decisions: [Pinnacle as the fair price](docs/adr/0003-pinnacle-as-the-fair-price.md),
+[the closing line from our own snapshot](docs/adr/0006-closing-line-from-our-own-snapshot.md) and
+[go-live counts only today's rules](docs/adr/0012-go-live-counts-todays-rules.md).
+
 ## More
 
 - [How it works](docs/how-it-works.md): the maths of one bet
