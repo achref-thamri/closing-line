@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/achref-thamri/closing-line/actions/workflows/ci.yml/badge.svg)](https://github.com/achref-thamri/closing-line/actions/workflows/ci.yml)
 
-Can a program, or a good bettor, beat the bookmakers? Closing Line tests that on European football with paper money.
+Can a program, or a good bettor, beat the bookmakers? Closing Line tests that on European football.
 It finds bookmakers paying more than a bet is worth, sends those as tips on Telegram, and measures every player the
 same way. Real money comes only after a long track record.
 
@@ -88,7 +88,7 @@ keys, how to pick bookmakers outside Denmark, and how to host it on your own ser
 ## Going live
 
 It covers eight leagues (Premier League, Championship, Bundesliga, La Liga, Serie A, Ligue 1, Serie B and the Belgian
-Pro League) on free data plans, with paper money. A player qualifies for real money after 300 settled bets over at
+Pro League) on free data plans. The record is kept on paper until a player qualifies: that takes 300 settled bets over at
 least three months, with positive average CLV, a better ROI than the favourite benchmark and a drawdown under 30%.
 For the scanner, only bets its current rules would still place count (ADR 0012). The dashboard shows where each
 player stands.
@@ -104,8 +104,8 @@ player stands.
 
 ## Limits
 
-- Paper money only. Bookmakers limit accounts that keep beating them, so a record that works may not survive real
-  stakes.
+- The record is kept on paper until the go-live rule passes. Bookmakers limit accounts that keep beating them, so a
+  record that works may not survive real stakes.
 - It can't find mistakes the whole market makes, only bookmakers lagging Pinnacle.
 - A few hundred bets still leave a wide range on the true CLV.
 
