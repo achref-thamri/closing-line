@@ -8,7 +8,7 @@ export type Notify = (message: string) => Promise<void>;
 export type SendText = (chatId: number, text: string) => Promise<void>;
 
 /**
- * Sends plain-text messages through the bot's API client. A failed message is logged, never thrown: a job should
+ * Sends plain-text messages through grammY's API client. A failed message is logged, never thrown: a job should
  * not fail because a notification did. grammY's errors name the method, never the token.
  */
 export function createTextSender(options: { api: Pick<Api, "sendMessage">; logger: Logger }): SendText {

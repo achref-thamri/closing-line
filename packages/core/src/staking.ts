@@ -43,10 +43,8 @@ export function keptEdge(seenEdge: number): number {
 }
 
 /**
- * The live scanner's stake: Kelly under the caps on the edge the bet is likely to keep (`keptEdge`), not the edge
- * seen, so big, noisy edges aren't overbet. A stake Kelly rounds below the minimum is raised to it: every value
- * bet is then placed, and so tipped. Zero only without an edge, or when the minimum would break the bankroll cap.
- * The back-test keeps plain `kellyStake`, so its figures still hold.
+ * The live stake: capped Kelly on the edge a bet is likely to keep (`keptEdge`), raised to the minimum so every value
+ * bet gets placed. Zero only without an edge. The back-test keeps plain `kellyStake`.
  */
 export function scannerStake(
     bankroll: number,

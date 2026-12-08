@@ -1,11 +1,6 @@
 /**
- * Regenerates the README images from demo data, never from real chats or bets:
- *   pnpm --filter @closing-line/web build && pnpm --filter @closing-line/web start --port 3100   (demo mode)
- *   node apps/worker/scripts/screenshots.ts
- * - docs/images/dashboard-demo.png: the top of the dashboard as served on port 3100.
- * - docs/images/telegram-tip.png and telegram-log.png: the bot's own message texts and buttons (formatTip and
- *   tipKeyboard for a made-up tip; BetFlow answering a /log conversation on an in-memory database), drawn as chat
- *   bubbles.
+ * Redraws the README images from demo data: the dashboard (served in demo mode on port 3100) and a tip and a /log
+ * chat, drawn from the real message code. docs/operations.md has the commands.
  */
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
