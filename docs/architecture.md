@@ -29,9 +29,8 @@ docs/adr/         architecture decision records
 docker/           Dockerfiles and backup scripts
 ```
 
-Dependencies point inward. `core` imports nothing, use cases reach vendors only through ports, and only adapters
-know vendor APIs. `compose.ts` is the one place that builds the adapters and wires them into the jobs and the
-Telegram flows; `main.ts` only starts and stops the result.
+Imports point inward: `core` imports nothing, use cases reach vendors only through ports, and only adapters know
+vendor APIs. `compose.ts` wires everything together and `main.ts` starts and stops it.
 
 ## Jobs
 
@@ -39,25 +38,23 @@ Every minute the worker asks a pure function which jobs are due, from the clock 
 ([ADR 0001](adr/0001-schedule-with-a-minute-planner.md)). Each job has a window and a unique key, claimed in the
 database before it runs, so a job runs at most once and never late, even across restarts.
 
-The Odds API's free plan has 500 credits a month. Every paid call goes through a credit guard that spreads them over
-the days left, keeps a reserve that only closing prices and scores may use, warns at 70% and 90%, and pauses when
-they run out
-([ADR 0004](adr/0004-credit-guard.md)).
+The Odds API's free plan has 500 credits a month. Every call goes through a credit guard
+([ADR 0004](adr/0004-credit-guard.md)). It spreads credits over the days left, keeps a reserve for closing prices and
+scores, warns at 70% and 90%, and pauses when they run out.
 
-Results come from football-data.org for free. Its free plan has no Serie B or Belgian Pro League, so a league without a
-`footballDataCode` settles from The Odds API's scores instead: one call a day in the 22:00 UTC settle run, 2 credits,
-covering the last three days. When the guard refuses that call, the league's matches stay open until the next day
-rather than being voided.
+Results come free from football-data.org. It doesn't cover Serie B or the Belgian Pro League, so those settle from
+The Odds API's scores: one call a day at 22:00 UTC, 2 credits, covering three days. If the guard refuses the call,
+the matches stay open until the next day.
 
-The two feeds don't always name a club the same way, so results are matched to fixtures by name and kickoff, with
-exact names pinned in `PINNED_NAMES` (`packages/core/src/teams.ts`) where they differ too much. A match still missing
-from the feed six hours after kickoff gets one Telegram alert naming it: pin the name within 48 hours of kickoff, or
-its bets are voided. Promoted clubs are the usual cause, so check the list each August.
+The two feeds name some clubs differently, so results are matched by name and kickoff, with odd cases pinned in
+`PINNED_NAMES` (`packages/core/src/teams.ts`). A match still missing six hours after kickoff gets one Telegram alert.
+Pin the name within 48 hours or its bets are voided. Promoted clubs are the usual cause, so check the list each
+August.
 
 ## Data
 
-The database refuses data that shouldn't exist: automated players get one bet per selection (a unique index), only
-open bets settle, money is integer øre, and check constraints cover the rest. Every scanner decision is stored,
+The database refuses bad data: automated players get one bet per selection (a unique index), only open bets settle,
+money is whole øre, and check constraints cover the rest. Every scanner decision is stored,
 passes included ([ADR 0010](adr/0010-record-every-decision.md)), and a half-entered Telegram bet survives a restart
 ([ADR 0009](adr/0009-chat-state-in-the-database.md)).
 

@@ -38,30 +38,44 @@ Another bookmaker offers 3.10 on the away win. The edge is what a bet returns pe
 
 edge = offered odds × fair probability − 1 = 3.10 × 33.7% − 1 = **+4.4%**
 
-The scanner bets when the edge is at least 2% (`minEdge`, chosen by back-testing past seasons:
-[ADR 0008](adr/0008-edge-threshold-from-the-back-test.md)). Below that, price noise and stale quotes would swamp it.
-Longer odds need more: the edge must also give a Kelly fraction (section 4) of at least 2% (`minKellyFraction`). Here
-that's 2.1%, so it passes. At fair odds of 4.00 it asks for about 7%. Smaller edges at long odds didn't beat the
-closing price, in past seasons or live. Draws need only 1%: their fair price stays near 3.3 to 3.8 and is steadier, and
-small draw edges did beat the close. At a fair draw price of 3.50 that means 3.60 or better, about 2.6%.
-It skips outsiders whose fair odds are 5 or longer (`maxFairOdds`): in past seasons and in the first live week those
-tips lost to the closing price on average, so their edge was noise in Pinnacle's early price. It also needs a Pinnacle
-price no older than ten minutes. Otherwise it passes, and the pass is recorded with its
-reason ([ADR 0010](adr/0010-record-every-decision.md)).
+The scanner runs each price through these checks. Failing any one is a pass, stored with its reason
+([ADR 0010](adr/0010-record-every-decision.md)).
+
+```mermaid
+flowchart TD
+    W["Kickoff within a week?"] -- yes --> A["Pinnacle has a price<br/>from the last 10 minutes?"]
+    A -- yes --> B["Fair odds under 5?"]
+    B -- yes --> C["Edge at least 2%?"]
+    C -- yes --> D["Kelly fraction at least 2%?<br/>(1% for draws)"]
+    D -- yes --> Bet["Bet and tip"]
+    W -- no --> Pass["Pass"]
+    A -- no --> Pass
+    B -- no --> Pass
+    C -- no --> Pass
+    D -- no --> Pass
+```
+
+- 2% (`minEdge`) came from back-testing past seasons ([ADR 0008](adr/0008-edge-threshold-from-the-back-test.md)).
+  Below that, price noise swamps the edge.
+- The Kelly check (`minKellyFraction`, see section 4) makes longer odds need a bigger edge: about 7% at fair odds of
+  4.00. Here it's 2.1%, so the bet passes. Draws only need 1%, because their price is steadier and small draw edges
+  did beat the close.
+- Outsiders (`maxFairOdds`) lost to the closing price on average, in past seasons and live.
 
 A value bet still loses most of the time here: the away side loses about two times in three. Over hundreds of bets
 like it, the returns beat the stakes.
 
 ## 4. Stake by the Kelly criterion, on the edge likely to last, then a quarter of it
 
-Kelly says how much of a bankroll to stake to grow it fastest without going broke: edge / (odds − 1). An edge seen in
-the morning rarely survives to kickoff whole: prices drift back towards Pinnacle's, and over four back-tested seasons
-bets kept about 70% of edges up to 5%, while bigger ones closed at about 3% whatever they started at. So the scanner
-stakes on the edge it's likely to keep: 70% of the edge seen, at most 3.5% (`keptEdge`). Here that's 4.4% × 70% =
-3.1%, so Kelly is 3.1% / 2.10 = 1.5%. Full Kelly swings too hard when the fair probabilities are even slightly off,
-so the scanner stakes a quarter of it, never more than 2% of its bankroll, in steps of 10 kr with a 50 kr minimum.
-On 10,000 kr a quarter is 37 kr here, under the minimum, so the scanner stakes 50 kr (`scannerStake`): every bet that
-passes section 3 is placed and tipped. The pass rules in section 3 still use the edge seen.
+Kelly says what share of a bankroll to stake to grow it fastest without going broke: edge / (odds − 1).
+
+An edge seen in the morning rarely lasts to kickoff. In four back-tested seasons, bets kept about 70% of edges up to
+5%. So the scanner stakes on 70% of the edge, at most 3.5% (`keptEdge`). Here: 4.4% × 70% = 3.1%, and Kelly is
+3.1% / 2.10 = 1.5%.
+
+Full Kelly swings too hard if the fair price is a little off, so the scanner stakes a quarter of it, at most 2% of
+the bankroll, in 10 kr steps with a 50 kr minimum. On 10,000 kr a quarter is 37 kr, under the minimum, so the stake
+is 50 kr (`scannerStake`). Every bet that passes section 3 gets placed.
 
 ## 5. Judge it by the closing line, not the result
 
