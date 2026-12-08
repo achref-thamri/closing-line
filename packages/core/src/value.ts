@@ -52,11 +52,8 @@ export function tipLifetime(tip: { odds: number; sentAt: Date }, later: readonly
 }
 
 /**
- * What someone who bets a tip at the next poll after it, not at once, would have got from the same bookmaker: the
- * price there if it was still worth it (at least `minOdds`), else a miss. Polls are hours apart, so this is the
- * pessimistic end next to the tip's own odds. A fill at the pre-kickoff poll is labelled `closing`: that poll also
- * records the closing price, so its CLV would only be the edge at that moment, not a price that beat the close.
- * Undefined until a later poll.
+ * The price a tip follower betting at the next poll would have got, or a miss if it fell below `minOdds`. A fill at
+ * the pre-kickoff poll is `closing`, since that price is the close. Undefined until a later poll.
  */
 export type FollowerFill = { at: "next_poll" | "closing"; price: number } | { at: "missed" };
 

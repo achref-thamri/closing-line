@@ -45,10 +45,8 @@ export interface SettleReport {
 }
 
 /**
- * Settles every open bet on fixtures that should be over: finished matches by their regular-time score, and
- * matches called off (or never reported) for 48 hours as void. A settled fixture is never settled again. Only
- * match-result (`h2h`) bets settle from the score. A league whose results can't be fetched doesn't stop the
- * others: what did settle is still reported, then the run fails naming each league that didn't.
+ * Settles match-result bets on finished matches by the regular-time score, once. Matches called off or missing for
+ * 48 hours are void. A league that fails doesn't stop the others; the run then fails naming it.
  */
 export async function settleBets(deps: SettleBetsDeps): Promise<SettleReport> {
     const now = deps.now();

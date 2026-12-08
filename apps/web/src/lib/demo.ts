@@ -40,9 +40,8 @@ function random(seed: number): () => number {
 const DEMO_TAGS = ["lineup", "skewed_price", "game_read"] as const;
 
 /**
- * Fills an empty database with ten weeks of made-up Premier League results, plus the round still to come, for every
- * player, so the dashboard can be
- * shown without real data or API keys. The value scanner and the friend get a small real edge; the favourite none.
+ * Fills an empty database with ten weeks of made-up Premier League bets for every player, for the demo dashboard.
+ * The scanner and the demo bettor get a small edge; the favourite none.
  */
 export async function seedDemo(repos: Repositories, now: Date): Promise<void> {
     const next = random(42);
@@ -115,7 +114,7 @@ export async function seedDemo(repos: Repositories, now: Date): Promise<void> {
                     lockedOdds,
                     bookmaker:
                         demoBet.playerId === "favourite" ? "pinnacle" : next() < 0.5 ? "unibet_se" : "leovegas_se",
-                    // The friend's bets come from Telegram with a reason.
+                    // The demo bettor's bets come from Telegram with a reason.
                     ...(demoBet.playerId === "friend"
                         ? {
                               selfReported: true,

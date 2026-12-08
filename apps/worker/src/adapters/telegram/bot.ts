@@ -32,7 +32,7 @@ export interface BotFlows {
 export type TelegramBot = ReturnType<typeof createTelegramBot>;
 
 /**
- * grammY bot, long polling. The token stays inside grammY and is never logged. The client timeout sits above
+ * grammY client, long polling. The token stays inside grammY and is never logged. The client timeout sits above
  * getUpdates' 30-second long poll, and stops a hung request from holding up a job for grammY's default 500 seconds.
  */
 export function createTelegramBot(options: {

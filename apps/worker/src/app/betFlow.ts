@@ -125,11 +125,8 @@ export interface BetFlowDeps {
 }
 
 /**
- * Logging a bet in Telegram: `/log` asks one question at a time (buttons where the answers are known, typed
- * text for the match, player, odds and stake), and a tap on a reason logs the bet. Each answer is checked when it
- * arrives, so a logged bet is complete. The answers so far are stored, so a restart does not lose them. A typed
- * match that names a fixture we track is linked to it: a match-result bet on it then gets a closing price and CLV,
- * and settles itself, like the scanner's.
+ * `/log` in Telegram: one checked question at a time, saved as it goes so a restart loses nothing. A match we track
+ * is linked, so a match-result bet on it gets CLV and settles itself.
  */
 export class BetFlow implements ButtonHandler {
     private readonly deps: BetFlowDeps;
@@ -480,7 +477,7 @@ export class BetFlow implements ButtonHandler {
         await this.deps.repos.chats.remove(chatId, "bet_draft");
         this.deps.logger.info({ playerId, bookmaker: draft.bookmaker, market: draft.market }, "bet logged");
         if (chatId !== this.ownerChatId) {
-            // Telegram chats with a bot are private, so the owner hears about other bettors' bets from the bot.
+            // Other bettors' chats are private, so the owner hears about their bets here.
             const name = (await this.deps.bettors.player(chatId))?.name ?? playerId;
             await this.deps.messenger.send(this.ownerChatId, {
                 text: `📝 ${name} logged:\n${card}\n${TAGS[tagKey].label}`,

@@ -14,10 +14,8 @@ export interface Polling {
 }
 
 /**
- * Runs Telegram long polling and starts it again when it fails (revoked token, a second poller, a network outage
- * grammY gives up on). While it is down `isUp` is false, which the worker uses to hold back the dead man's switch
- * ping: the scheduler's heartbeat would otherwise report a healthy worker that nobody can log bets with. The owner
- * also gets one message per outage, which arrives only when the failure is not the token itself.
+ * Restarts Telegram polling when it fails. While it's down `isUp` is false and the health ping stops, since nobody
+ * could log bets. One alert per outage.
  */
 export function keepPolling(options: {
     start: () => Promise<void>;
@@ -34,7 +32,7 @@ export function keepPolling(options: {
         while (!stopping.signal.aborted) {
             up = true;
             try {
-                // Resolves only when the bot is stopped on purpose.
+                // Resolves only when polling is stopped on purpose.
                 await options.start();
                 return;
             } catch (error) {

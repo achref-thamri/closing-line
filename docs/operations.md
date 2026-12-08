@@ -39,8 +39,12 @@ pnpm --filter @closing-line/web dev   # http://localhost:3300
 | `pnpm test:coverage`                         | Tests with a coverage report and thresholds                                                                                     |
 | `pnpm --filter @closing-line/db db:generate` | SQL migration from schema changes                                                                                               |
 
-`node apps/worker/scripts/screenshots.ts` regenerates the README images from demo data, with the demo dashboard
-running on port 3100.
+To regenerate the README images from demo data, start the dashboard in demo mode on port 3100, then run the script:
+
+```sh
+pnpm --filter @closing-line/web build && pnpm --filter @closing-line/web start --port 3100
+node apps/worker/scripts/screenshots.ts
+```
 
 ## Settings
 
