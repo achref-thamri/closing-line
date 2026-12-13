@@ -188,7 +188,6 @@ async function scannerBets(
         const bet = await deps.repos.bets.place({
             playerId: SCANNER,
             fixtureId: event.id,
-            market: "h2h",
             selection: value.selection,
             stakeOre: toOre(stake),
             lockedOdds: value.netOdds,
@@ -263,7 +262,6 @@ async function favouriteBet(deps: PollOddsDeps, event: EventOdds, fair: Record<O
     const bet = await deps.repos.bets.place({
         playerId: FAVOURITE,
         fixtureId: event.id,
-        market: "h2h",
         selection: pick.selection,
         stakeOre: toOre(deps.config.benchmarkStake),
         lockedOdds: pick.price,
@@ -305,7 +303,6 @@ function snapshotsOf(event: EventOdds, takenAt: Date, kind: "poll" | "closing"):
     return event.quotes.map((quote) => ({
         fixtureId: event.id,
         bookmaker: quote.bookmaker,
-        market: quote.market,
         selection: quote.selection,
         price: quote.price,
         bookmakerUpdatedAt: quote.updatedAt,

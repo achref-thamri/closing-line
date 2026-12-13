@@ -81,24 +81,13 @@ export function createRepositories(db: Database) {
                         setWhere: eq(fixtures.status, "scheduled"),
                     });
             },
-            async get(id: string): Promise<Fixture | undefined> {
-                const [row] = await db.select().from(fixtures).where(eq(fixtures.id, id));
-                return row;
-            },
-            /** Fixtures kicking off in [from, to), earliest first. */
-            /** Fixtures with a result that still have an open match-result bet, e.g. one logged after settling. */
+            /** Fixtures with a result that still have an open bet, for the settle job. */
             settledWithOpenBets(): Promise<Fixture[]> {
                 return db
                     .selectDistinct({ fixture: fixtures })
                     .from(fixtures)
                     .innerJoin(bets, eq(bets.fixtureId, fixtures.id))
-                    .where(
-                        and(
-                            inArray(fixtures.status, ["finished", "void"]),
-                            eq(bets.status, "open"),
-                            eq(bets.market, "h2h"),
-                        ),
-                    )
+                    .where(and(inArray(fixtures.status, ["finished", "void"]), eq(bets.status, "open")))
                     .then((rows) => rows.map((row) => row.fixture));
             },
             scheduledBefore(to: Date): Promise<Fixture[]> {
@@ -108,6 +97,7 @@ export function createRepositories(db: Database) {
                     .where(and(eq(fixtures.status, "scheduled"), lt(fixtures.kickoff, to)))
                     .orderBy(fixtures.kickoff);
             },
+            /** Fixtures kicking off in [from, to), earliest first. */
             between(from: Date, to: Date, status?: Fixture["status"]): Promise<Fixture[]> {
                 return db
                     .select()
@@ -137,19 +127,6 @@ export function createRepositories(db: Database) {
             async insert(rows: NewOddsSnapshot[]): Promise<void> {
                 if (rows.length === 0) return;
                 await db.insert(oddsSnapshots).values(rows);
-            },
-            /** The newest price per bookmaker, market and selection for a fixture, optionally only recent ones. */
-            latest(fixtureId: string, since?: Date): Promise<OddsSnapshot[]> {
-                return db
-                    .selectDistinctOn([oddsSnapshots.bookmaker, oddsSnapshots.market, oddsSnapshots.selection])
-                    .from(oddsSnapshots)
-                    .where(and(eq(oddsSnapshots.fixtureId, fixtureId), since && gte(oddsSnapshots.takenAt, since)))
-                    .orderBy(
-                        oddsSnapshots.bookmaker,
-                        oddsSnapshots.market,
-                        oddsSnapshots.selection,
-                        desc(oddsSnapshots.takenAt),
-                    );
             },
         },
 
@@ -237,9 +214,6 @@ export function createRepositories(db: Database) {
             async keysSince(since: Date): Promise<string[]> {
                 const rows = await db.select({ key: jobRuns.key }).from(jobRuns).where(gte(jobRuns.startedAt, since));
                 return rows.map((row) => row.key);
-            },
-            recent(limit: number): Promise<JobRun[]> {
-                return db.select().from(jobRuns).orderBy(desc(jobRuns.startedAt)).limit(limit);
             },
         },
 

@@ -45,3 +45,37 @@ describe("0021_drop_bet_logging", () => {
         await db.close();
     }, 30_000);
 });
+
+describe("0022_drop_market", () => {
+    it("keeps every bet and price, and still allows one bet per selection", async () => {
+        const db = new PGlite();
+        const index = files.indexOf("0022_drop_market.sql");
+        for (const file of files.slice(0, index)) await run(db, file);
+        await db.exec(`
+            insert into players (id, name, kind, starting_bankroll_ore) values ('scanner', 'Scanner', 'scanner', 1000000);
+            insert into fixtures (id, league, home_team, away_team, kickoff)
+                values ('evt1', 'soccer_epl', 'Liverpool', 'Arsenal', now());
+            insert into bets (id, player_id, fixture_id, market, selection, stake_ore, locked_odds, bookmaker) values
+                ('00000000-0000-7000-8000-000000000001', 'scanner', 'evt1', 'h2h', 'home', 10000, 2.1, 'unibet_se');
+            insert into odds_snapshots (fixture_id, bookmaker, market, selection, price, bookmaker_updated_at, taken_at, kind)
+                values ('evt1', 'pinnacle', 'h2h', 'home', 2.0, now(), now(), 'poll'),
+                       ('evt1', 'pinnacle', 'h2h', 'home', 1.9, now(), now(), 'closing');
+        `);
+
+        await run(db, "0022_drop_market.sql");
+
+        const bets = await db.query<{ selection: string }>("select selection from bets");
+        expect(bets.rows).toEqual([{ selection: "home" }]);
+        const odds = await db.query<{ kind: string }>("select kind from odds_snapshots order by price");
+        expect(odds.rows.map((row) => row.kind)).toEqual(["closing", "poll"]);
+        await expect(
+            db.exec(`insert into bets (id, player_id, fixture_id, selection, stake_ore, locked_odds, bookmaker) values
+                ('00000000-0000-7000-8000-000000000002', 'scanner', 'evt1', 'home', 10000, 2.1, 'leovegas')`),
+        ).rejects.toThrow("bets_one_per_selection");
+        await expect(
+            db.exec(`insert into bets (id, player_id, fixture_id, selection, stake_ore, locked_odds, bookmaker) values
+                ('00000000-0000-7000-8000-000000000003', 'scanner', 'evt1', 'over', 10000, 2.1, 'leovegas')`),
+        ).rejects.toThrow("bets_selection");
+        await db.close();
+    }, 30_000);
+});

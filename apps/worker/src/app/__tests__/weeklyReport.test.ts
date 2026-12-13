@@ -41,7 +41,6 @@ async function settledBet(id: string, playerId: string, profitOre: number, settl
     const bet = await repos.bets.place({
         playerId,
         fixtureId: id.repeat(32),
-        market: "h2h",
         selection: "home",
         stakeOre: 10_000,
         lockedOdds: 2.5,

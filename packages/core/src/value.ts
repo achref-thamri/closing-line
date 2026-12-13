@@ -20,7 +20,7 @@ export function closingLineValue(lockedOdds: number, closingFairOdds: number): n
 }
 
 /** Which poll stored a price; the database enum has the same values. */
-export type SnapshotKind = "poll" | "on_demand" | "closing";
+export type SnapshotKind = "poll" | "closing";
 
 /** A later price for a tip's selection at the tip's bookmaker. */
 export interface LaterPrice {

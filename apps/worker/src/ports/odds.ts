@@ -13,7 +13,6 @@ export interface EventInfo {
 
 export interface Quote {
     bookmaker: string;
-    market: "h2h";
     selection: Outcome;
     price: number;
     /** When the bookmaker last changed the price. */

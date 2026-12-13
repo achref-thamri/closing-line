@@ -58,7 +58,6 @@ describe("parseConfig", () => {
             minKellyFraction: { home: 0.02, draw: 0.01, away: 0.02 },
             stake: { kellyMultiplier: 0.25, maxBankrollFraction: 0.02, minStake: 50, maxStake: 500, step: 10 },
         });
-        expect(config.bettors.maxBankrollFraction).toBe(0.05);
         expect(config.benchmarkStake).toBe(100);
         expect(config.closingWindowMinutes).toBe(45);
         expect(config.credits).toEqual({ reserve: 50, warnAt: [0.7, 0.9] });

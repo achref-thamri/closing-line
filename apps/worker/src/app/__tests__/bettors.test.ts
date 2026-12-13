@@ -69,7 +69,7 @@ describe("access", () => {
             id: `tg_${FRIEND}`,
             name: "Sam",
             kind: "bettor",
-            startingBankrollOre: 6_000_000,
+            startingBankrollOre: 1_000_000,
         });
         expect((await bettors.start(FRIEND, "Sam")).text).toMatch(/^You get the value tips/);
     });

@@ -12,7 +12,7 @@ const storedRequest = zod.object({ name: zod.string() });
 
 export interface BettorsDeps {
     repos: Pick<Repositories, "players" | "chats">;
-    config: Pick<Config, "bettors"> & { telegram: { ownerChatId: number } };
+    config: Pick<Config, "startingBankroll"> & { telegram: { ownerChatId: number } };
     messenger: Messenger;
     now?: () => Date;
 }
@@ -95,7 +95,7 @@ export class Bettors implements ButtonHandler {
         return { text: word === "off" ? "Value tips are off. /tips on brings them back." : "Value tips are on." };
     }
 
-    /** The chat's player id, creating the player with the bettors' starting bankroll the first time. */
+    /** The chat's player id, creating the player the first time. */
     async ensure(chatId: number, name: string): Promise<string> {
         const existing = await this.player(chatId);
         if (existing) return existing.id;
@@ -107,7 +107,7 @@ export class Bettors implements ButtonHandler {
                 id,
                 name: owner ? "Owner" : name,
                 kind: "bettor",
-                startingBankrollOre: toOre(this.deps.config.bettors.startingBankroll),
+                startingBankrollOre: toOre(this.deps.config.startingBankroll),
                 telegramChatId: String(chatId),
             },
         ]);

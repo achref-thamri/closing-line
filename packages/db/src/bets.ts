@@ -116,9 +116,6 @@ export function betRepository(db: Database) {
                 .where(and(eq(bets.playerId, playerId), sql`${bets.status} <> 'open'`))
                 .orderBy(bets.settledAt);
         },
-        forPlayer(playerId: string): Promise<Bet[]> {
-            return db.select().from(bets).where(eq(bets.playerId, playerId)).orderBy(bets.createdAt);
-        },
         /** Marks a tip's price as gone; false when it was already marked, so two polls cannot both alert. */
         async markPriceGone(id: string, at: Date): Promise<boolean> {
             const rows = await db
@@ -161,13 +158,7 @@ export function betRepository(db: Database) {
                     kind: oddsSnapshots.kind,
                 })
                 .from(oddsSnapshots)
-                .where(
-                    and(
-                        inArray(oddsSnapshots.fixtureId, fixtureIds),
-                        eq(oddsSnapshots.market, "h2h"),
-                        gt(oddsSnapshots.takenAt, since),
-                    ),
-                );
+                .where(and(inArray(oddsSnapshots.fixtureId, fixtureIds), gt(oddsSnapshots.takenAt, since)));
             return placed.map((bet) => ({
                 bet,
                 later: snapshots.filter(

@@ -22,7 +22,7 @@ const timestamps = {
 
 export const playerKind = pgEnum("player_kind", ["bettor", "scanner", "benchmark"]);
 export const fixtureStatus = pgEnum("fixture_status", ["scheduled", "finished", "void"]);
-export const snapshotKind = pgEnum("snapshot_kind", ["poll", "on_demand", "closing"]);
+export const snapshotKind = pgEnum("snapshot_kind", ["poll", "closing"]);
 export const betStatus = pgEnum("bet_status", ["open", "won", "lost", "void"]);
 export const runStatus = pgEnum("run_status", ["running", "succeeded", "skipped", "failed"]);
 /** What the scanner did with a match at a poll: bet, or pass and why. */
@@ -40,7 +40,7 @@ export const decisionReason = pgEnum("decision_reason", [
 /** What a Telegram chat is waiting for: the owner to let it in. */
 export const chatSessionKind = pgEnum("chat_session_kind", ["join_request"]);
 
-/** Everyone with a virtual bankroll: bettors, the scanner and the benchmark. */
+/** The scanner and the favourite benchmark, each with a paper bankroll, and the people who get tips (kind bettor). */
 export const players = pgTable(
     "players",
     {
@@ -89,7 +89,6 @@ export const oddsSnapshots = pgTable(
             .notNull()
             .references(() => fixtures.id),
         bookmaker: text().notNull(),
-        market: text().notNull(),
         selection: text().notNull(),
         price: doublePrecision().notNull(),
         /** When the bookmaker last changed the price, as reported by the API. */
@@ -114,7 +113,6 @@ export const bets = pgTable(
         fixtureId: text("fixture_id")
             .notNull()
             .references(() => fixtures.id),
-        market: text().notNull(),
         selection: text().notNull(),
         stakeOre: bigint("stake_ore", { mode: "number" }).notNull(),
         lockedOdds: doublePrecision("locked_odds").notNull(),
@@ -134,14 +132,14 @@ export const bets = pgTable(
         settledAt: timestamp("settled_at", { withTimezone: true }),
     },
     (table) => [
-        uniqueIndex("bets_one_per_selection").on(table.playerId, table.fixtureId, table.market, table.selection),
+        uniqueIndex("bets_one_per_selection").on(table.playerId, table.fixtureId, table.selection),
         index("bets_open_idx")
             .on(table.fixtureId)
             .where(sql`${table.status} = 'open'`),
         check("bets_stake_positive", sql`${table.stakeOre} > 0`),
         check("bets_odds_above_one", sql`${table.lockedOdds} > 1`),
         check("bets_settled_consistently", sql`(${table.status} = 'open') = (${table.settledAt} is null)`),
-        check("bets_h2h_selection", sql`${table.market} <> 'h2h' or ${table.selection} in ('home', 'draw', 'away')`),
+        check("bets_selection", sql`${table.selection} in ('home', 'draw', 'away')`),
     ],
 );
 
