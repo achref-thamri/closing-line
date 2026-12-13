@@ -81,7 +81,6 @@ export function createRepositories(db: Database) {
                         setWhere: eq(fixtures.status, "scheduled"),
                     });
             },
-            /** Fixtures kicking off in [from, to), earliest first. */
             /** Fixtures with a result that still have an open bet, for the settle job. */
             settledWithOpenBets(): Promise<Fixture[]> {
                 return db
@@ -98,6 +97,7 @@ export function createRepositories(db: Database) {
                     .where(and(eq(fixtures.status, "scheduled"), lt(fixtures.kickoff, to)))
                     .orderBy(fixtures.kickoff);
             },
+            /** Fixtures kicking off in [from, to), earliest first. */
             between(from: Date, to: Date, status?: Fixture["status"]): Promise<Fixture[]> {
                 return db
                     .select()
