@@ -75,7 +75,6 @@ async function logConversation(): Promise<Message[]> {
 
         messages.push({ from: "bettor", text: "/log" });
         bot(await flow.bet(OWNER));
-        await tap("Football");
         await type("Arsenal v Chelsea");
         await tap("Shots on target");
         await type("Saka");
