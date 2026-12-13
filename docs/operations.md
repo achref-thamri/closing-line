@@ -131,7 +131,7 @@ docker compose exec -T backup sh -s < docker/check-backup.sh
 
 The nightly dumps stay on the server for 14 days. A copy also goes off the server: `scripts/read-access/install.sh`
 schedules `pull-backup.sh` on the Mac, which saves the newest dump to `~/Backups/closing-line` every Sunday over the
-read-only key and keeps the last 8. It refuses a dump identical to a copy more than 36 hours old (the server's
+read-only key and keeps the last 8. A dropped connection is retried twice, 5 minutes apart. It refuses a dump identical to a copy more than 36 hours old (the server's
 backups have stopped), and with a healthchecks.io URL in `~/Backups/closing-line/.ping-url` it reports each run there,
 so a Mac that's off or a failed pull alerts too.
 
