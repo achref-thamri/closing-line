@@ -57,7 +57,7 @@ export const BETS_PER_PAGE = 50;
 export interface BetCounts {
     total: number;
     open: number;
-    /** Won, lost, cashed out or void. */
+    /** Won, lost or void. */
     settled: number;
 }
 

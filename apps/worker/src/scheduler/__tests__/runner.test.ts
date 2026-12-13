@@ -2,14 +2,17 @@ import { createRepositories, openDatabase, type DatabaseHandle, type Repositorie
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { silentLogger } from "../../lib/logger.ts";
 import { tick, type JobHandlers, type RunnerDeps } from "../runner.ts";
+import { testReads } from "@closing-line/db/testing";
 
 let handle: DatabaseHandle;
 let repos: Repositories;
+let reads: ReturnType<typeof testReads>;
 let messages: string[];
 
 beforeAll(async () => {
     handle = await openDatabase({ kind: "pglite" });
     repos = createRepositories(handle.db);
+    reads = testReads(handle.db);
 });
 
 afterAll(async () => {
@@ -50,7 +53,7 @@ describe("tick", () => {
         await tick(deps("2026-11-07T05:20:00Z", { sync }));
         await tick(deps("2026-11-07T05:21:00Z", { sync }));
         expect(sync).toHaveBeenCalledOnce();
-        const runs = await repos.runs.recent(5);
+        const runs = await reads.recentRuns(5);
         expect(runs.map((run) => [run.key, run.status, run.message])).toEqual(
             expect.arrayContaining([["sync:2026-11-07", "succeeded", "13 fixtures"]]),
         );
@@ -95,7 +98,7 @@ describe("tick", () => {
         await tick(deps("2026-11-07T05:20:00Z", { sync, settle }));
         expect(settle).toHaveBeenCalledOnce();
         expect(messages).toEqual(["❌ Job sync:2026-11-07 failed: Odds API events: server error 503"]);
-        expect((await repos.runs.recent(5)).find((run) => run.job === "sync")).toMatchObject({ status: "failed" });
+        expect((await reads.recentRuns(5)).find((run) => run.job === "sync")).toMatchObject({ status: "failed" });
 
         await tick(deps("2026-11-07T05:21:00Z", { sync, settle }));
         expect(sync).toHaveBeenCalledOnce();

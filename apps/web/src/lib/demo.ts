@@ -97,7 +97,6 @@ export async function seedDemo(repos: Repositories, now: Date): Promise<void> {
                 const placed = await repos.bets.place({
                     playerId: demoBet.playerId,
                     fixtureId: id,
-                    market: "h2h",
                     selection: demoBet.selection,
                     stakeOre: demoBet.stakeOre,
                     lockedOdds,

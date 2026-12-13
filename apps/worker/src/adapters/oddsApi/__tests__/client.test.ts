@@ -92,7 +92,6 @@ describe("OddsApiClient.odds", () => {
         expect(data[0]?.quotes).toEqual([
             {
                 bookmaker: "pinnacle",
-                market: "h2h",
                 selection: "home",
                 price: 2.2,
                 updatedAt: new Date("2026-11-01T08:00:00Z"),

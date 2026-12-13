@@ -107,7 +107,6 @@ export class OddsApiClient implements OddsSource {
                                 return [
                                     {
                                         bookmaker: bookmaker.key,
-                                        market: "h2h",
                                         selection,
                                         price: outcome.price,
                                         updatedAt: new Date(market.last_update ?? bookmaker.last_update),

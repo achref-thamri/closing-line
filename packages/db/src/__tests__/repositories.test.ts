@@ -2,12 +2,14 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { openDatabase, type DatabaseHandle } from "../client.ts";
 import type { NewBet } from "../bets.ts";
 import { createRepositories, type Repositories } from "../repositories.ts";
+import { testReads } from "../testing.ts";
 
 const kickoff = new Date("2026-11-08T16:30:00Z");
 const fixture = { id: "evt1", league: "soccer_epl", homeTeam: "Liverpool", awayTeam: "Arsenal", kickoff };
 
 let handle: DatabaseHandle;
 let repos: Repositories;
+let reads: ReturnType<typeof testReads>;
 
 // One database per file (startup and migrations take most of a second); tables are emptied between tests.
 // CI sets TEST_DATABASE_URL to run the same tests against a real Postgres server.
@@ -15,6 +17,7 @@ beforeAll(async () => {
     const url = process.env.TEST_DATABASE_URL;
     handle = await openDatabase(url ? { kind: "postgres", url } : { kind: "pglite" });
     repos = createRepositories(handle.db);
+    reads = testReads(handle.db);
 });
 
 afterAll(async () => {
@@ -36,7 +39,6 @@ function bet(overrides: Partial<NewBet> = {}): NewBet {
     return {
         playerId: "scanner",
         fixtureId: "evt1",
-        market: "h2h",
         selection: "away",
         stakeOre: 15_000,
         lockedOdds: 2.54,
@@ -83,11 +85,11 @@ describe("fixtures", () => {
     it("moves a rescheduled fixture but keeps a settled result", async () => {
         const later = new Date("2026-11-09T14:00:00Z");
         await repos.fixtures.upsert([{ ...fixture, kickoff: later }]);
-        expect((await repos.fixtures.get("evt1"))?.kickoff).toEqual(later);
+        expect((await reads.fixture("evt1"))?.kickoff).toEqual(later);
 
         await repos.fixtures.setResult("evt1", { status: "finished", homeGoals: 2, awayGoals: 1 });
         await repos.fixtures.upsert([{ ...fixture, kickoff }]);
-        const settled = await repos.fixtures.get("evt1");
+        const settled = await reads.fixture("evt1");
         expect(settled).toMatchObject({ status: "finished", homeGoals: 2, awayGoals: 1, kickoff: later });
     });
 
@@ -122,7 +124,7 @@ describe("fixtures", () => {
 describe("odds", () => {
     it("returns the newest price per bookmaker and selection", async () => {
         const at = (minutes: number) => new Date(kickoff.getTime() - minutes * 60_000);
-        const row = { fixtureId: "evt1", market: "h2h", kind: "poll" as const };
+        const row = { fixtureId: "evt1", kind: "poll" as const };
         await repos.odds.insert([
             {
                 ...row,
@@ -150,12 +152,11 @@ describe("odds", () => {
             },
         ]);
 
-        const latest = await repos.odds.latest("evt1");
+        const latest = await reads.latestOdds("evt1");
         expect(latest.map((snapshot) => [snapshot.bookmaker, snapshot.price])).toEqual([
             ["pinnacle", 2.4],
             ["unibet_se", 2.5],
         ]);
-        expect((await repos.odds.latest("evt1", at(60))).map((snapshot) => snapshot.bookmaker)).toEqual(["pinnacle"]);
     });
 
     it("rejects impossible prices", async () => {
@@ -163,7 +164,6 @@ describe("odds", () => {
             repos.odds.insert([
                 {
                     fixtureId: "evt1",
-                    market: "h2h",
                     kind: "poll",
                     bookmaker: "pinnacle",
                     selection: "away",
@@ -274,14 +274,14 @@ describe("bets", () => {
             ]),
         ).rejects.toThrow();
         expect((await repos.bets.open()).map((open) => open.id).sort()).toEqual([first.id, second.id].sort());
-        expect(await repos.fixtures.get("evt1")).toMatchObject({ status: "scheduled" });
+        expect(await reads.fixture("evt1")).toMatchObject({ status: "scheduled" });
 
         const settled = await repos.bets.settleFixture("evt1", { status: "finished", homeGoals: 1, awayGoals: 0 }, [
             { betId: first.id, settlement: { status: "won", profitOre: 10_000, settledAt } },
             { betId: second.id, settlement: { status: "lost", profitOre: -10_000, settledAt } },
         ]);
         expect(settled.sort()).toEqual([first.id, second.id].sort());
-        expect(await repos.fixtures.get("evt1")).toMatchObject({ status: "finished", homeGoals: 1, awayGoals: 0 });
+        expect(await reads.fixture("evt1")).toMatchObject({ status: "finished", homeGoals: 1, awayGoals: 0 });
         expect(await repos.fixtures.settledWithOpenBets()).toEqual([]);
     });
 
@@ -364,7 +364,6 @@ describe("withLaterPrices", () => {
         const snapshot = (bookmaker: string, selection: string, price: number, takenAt: Date) => ({
             fixtureId: "evt1",
             bookmaker,
-            market: "h2h",
             selection,
             price,
             bookmakerUpdatedAt: takenAt,
@@ -429,7 +428,7 @@ describe("runs", () => {
         await repos.runs.finish("settle:2026-11-08T15", { status: "succeeded", finishedAt: at });
 
         expect(await repos.runs.keysSince(new Date("2026-11-08T14:00:00Z"))).toEqual(["settle:2026-11-08T15"]);
-        const [latest, first] = await repos.runs.recent(2);
+        const [latest, first] = await reads.recentRuns(2);
         expect(latest).toMatchObject({ key: "settle:2026-11-08T15", status: "succeeded", message: null });
         expect(first).toMatchObject({ status: "skipped", message: "daily allowance used", finishedAt: at });
     });

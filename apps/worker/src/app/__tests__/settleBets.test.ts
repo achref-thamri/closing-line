@@ -4,6 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi, type Mock } 
 import type { MatchResultInfo } from "../../ports/results.ts";
 import { ensurePlayers, FAVOURITE, SCANNER } from "../players.ts";
 import { settleBets, type SettleBetsDeps } from "../settleBets.ts";
+import { testReads } from "@closing-line/db/testing";
 
 const config = parseConfig({
     ODDS_API_KEY: "k",
@@ -16,12 +17,14 @@ const id = (letter: string) => letter.repeat(32);
 
 let handle: DatabaseHandle;
 let repos: Repositories;
+let reads: ReturnType<typeof testReads>;
 let now: Date;
 let messages: string[];
 
 beforeAll(async () => {
     handle = await openDatabase({ kind: "pglite" });
     repos = createRepositories(handle.db);
+    reads = testReads(handle.db);
 });
 
 afterAll(async () => {
@@ -81,7 +84,6 @@ async function bet(playerId: string, fixtureId: string, selection: string, locke
     await repos.bets.place({
         playerId,
         fixtureId,
-        market: "h2h",
         selection,
         stakeOre,
         lockedOdds,
@@ -106,14 +108,14 @@ describe("settleBets for a league without football-data.org results", () => {
 
         expect(await settleBets(run)).toMatchObject({ settledBets: 1 });
         expect(run.fetchScores).toHaveBeenCalledExactlyOnceWith("soccer_italy_serie_b");
-        expect(await repos.bets.forPlayer(SCANNER)).toMatchObject([{ status: "won", profitOre: 22_000 }]);
+        expect(await reads.betsOf(SCANNER)).toMatchObject([{ status: "won", profitOre: 22_000 }]);
     });
 
     it("doesn't ask for scores outside the 22:00 UTC run", async () => {
         const run = deps([]);
         await settleBets(run);
         expect(run.fetchScores).not.toHaveBeenCalled();
-        expect(await repos.fixtures.get(id("c"))).toMatchObject({ status: "scheduled" });
+        expect(await reads.fixture(id("c"))).toMatchObject({ status: "scheduled" });
     });
 
     it("keeps an overdue match open when the credit guard refuses the call", async () => {
@@ -122,8 +124,8 @@ describe("settleBets for a league without football-data.org results", () => {
 
         await settleBets(deps([], "refused"));
 
-        expect(await repos.fixtures.get(id("c"))).toMatchObject({ status: "scheduled" });
-        expect(await repos.bets.forPlayer(SCANNER)).toMatchObject([{ status: "open" }]);
+        expect(await reads.fixture(id("c"))).toMatchObject({ status: "scheduled" });
+        expect(await reads.betsOf(SCANNER)).toMatchObject([{ status: "open" }]);
     });
 });
 
@@ -134,7 +136,7 @@ describe("settleBets", () => {
         const results = [finished(["Brentford FC"], ["Nottingham Forest FC"], 2, 0)];
 
         expect(await settleBets(deps(results))).toMatchObject({ settledBets: 1, unmatched: [] });
-        expect(await repos.bets.forPlayer(SCANNER)).toMatchObject([{ status: "won" }]);
+        expect(await reads.betsOf(SCANNER)).toMatchObject([{ status: "won" }]);
     });
 
     it("settles a match the results feed leaves in play from The Odds API's scores, in the 22:00 UTC run", async () => {
@@ -150,7 +152,7 @@ describe("settleBets", () => {
         const run = deps([stuck], backup);
         await settleBets(run);
         expect(run.fetchScores).toHaveBeenCalledExactlyOnceWith("soccer_epl");
-        expect(await repos.bets.forPlayer(SCANNER)).toMatchObject([{ status: "lost" }]);
+        expect(await reads.betsOf(SCANNER)).toMatchObject([{ status: "lost" }]);
     });
 
     it("finishes settling on the next run when a run dies partway", async () => {
@@ -162,18 +164,18 @@ describe("settleBets", () => {
             bets: { ...repos.bets, settleFixture: () => Promise.reject(new Error("worker stopped")) },
         };
         await expect(settleBets(dying)).rejects.toThrow("worker stopped");
-        expect(await repos.fixtures.get(id("a"))).toMatchObject({ status: "scheduled" });
+        expect(await reads.fixture(id("a"))).toMatchObject({ status: "scheduled" });
 
         await settleBets(deps(results));
-        expect(await repos.bets.forPlayer(SCANNER)).toMatchObject([{ status: "won" }]);
-        expect(await repos.fixtures.get(id("a"))).toMatchObject({ status: "finished", homeGoals: 2, awayGoals: 0 });
+        expect(await reads.betsOf(SCANNER)).toMatchObject([{ status: "won" }]);
+        expect(await reads.fixture(id("a"))).toMatchObject({ status: "finished", homeGoals: 2, awayGoals: 0 });
     });
 
     it("settles a match-result bet logged after its fixture was settled", async () => {
         await repos.fixtures.setResult(id("a"), { status: "finished", homeGoals: 0, awayGoals: 1 });
         await bet(SCANNER, id("a"), "away", 3.1);
         expect(await settleBets(deps([]))).toMatchObject({ fixtures: 1, settledBets: 1 });
-        expect(await repos.bets.forPlayer(SCANNER)).toMatchObject([{ status: "won" }]);
+        expect(await reads.betsOf(SCANNER)).toMatchObject([{ status: "won" }]);
     });
 
     it("settles bets by the real score and reports them", async () => {
@@ -185,11 +187,9 @@ describe("settleBets", () => {
         ];
 
         expect(await settleBets(deps(results))).toEqual({ fixtures: 2, settledBets: 2, unmatched: [] });
-        expect(await repos.bets.forPlayer(SCANNER)).toMatchObject([
-            { status: "won", profitOre: 16_500, settledAt: now },
-        ]);
-        expect(await repos.bets.forPlayer(FAVOURITE)).toMatchObject([{ status: "lost", profitOre: -10_000 }]);
-        expect(await repos.fixtures.get(id("a"))).toMatchObject({ status: "finished", homeGoals: 2, awayGoals: 0 });
+        expect(await reads.betsOf(SCANNER)).toMatchObject([{ status: "won", profitOre: 16_500, settledAt: now }]);
+        expect(await reads.betsOf(FAVOURITE)).toMatchObject([{ status: "lost", profitOre: -10_000 }]);
+        expect(await reads.fixture(id("a"))).toMatchObject({ status: "finished", homeGoals: 2, awayGoals: 0 });
         expect(messages).toEqual([
             "📒 Settled 2 paper bet(s):\n" +
                 "Value scanner: won +165 kr on Brentford v Nottingham Forest\n" +
@@ -218,7 +218,7 @@ describe("settleBets", () => {
         };
 
         await expect(settleBets(run)).rejects.toThrow("Premier League: football-data.org: server error 503");
-        expect((await repos.bets.forPlayer(SCANNER)).map((each) => [each.fixtureId, each.status])).toEqual([
+        expect((await reads.betsOf(SCANNER)).map((each) => [each.fixtureId, each.status])).toEqual([
             [id("a"), "open"],
             [id("c"), "won"],
         ]);
@@ -272,11 +272,11 @@ describe("settleBets", () => {
         expect((await settleBets(deps([postponed]))).settledBets).toBe(0);
         now = new Date(kickoff.getTime() + 49 * 3_600_000);
         expect(await settleBets(deps([postponed]))).toEqual({ fixtures: 2, settledBets: 2, unmatched: [] });
-        expect((await repos.bets.forPlayer(SCANNER)).map((row) => [row.status, row.profitOre])).toEqual([
+        expect((await reads.betsOf(SCANNER)).map((row) => [row.status, row.profitOre])).toEqual([
             ["void", 0],
             ["void", 0],
         ]);
-        expect(await repos.fixtures.get(id("a"))).toMatchObject({ status: "void" });
+        expect(await reads.fixture(id("a"))).toMatchObject({ status: "void" });
     });
 
     it("leaves leagues without a results source alone", async () => {

@@ -2,6 +2,7 @@ import { parseConfig } from "@closing-line/config";
 import { createRepositories, openDatabase, type DatabaseHandle, type Repositories } from "@closing-line/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { syncFixtures } from "../syncFixtures.ts";
+import { testReads } from "@closing-line/db/testing";
 
 const config = parseConfig({
     ODDS_API_KEY: "k",
@@ -12,10 +13,12 @@ const config = parseConfig({
 
 let handle: DatabaseHandle;
 let repos: Repositories;
+let reads: ReturnType<typeof testReads>;
 
 beforeAll(async () => {
     handle = await openDatabase({ kind: "pglite" });
     repos = createRepositories(handle.db);
+    reads = testReads(handle.db);
 });
 
 afterAll(async () => {
@@ -42,6 +45,6 @@ describe("syncFixtures", () => {
         // The fake source returns the same event for each of the eight default leagues.
         expect(count).toBe(8);
         expect(record).toHaveBeenCalledWith(balance);
-        expect(await repos.fixtures.get(info.id)).toBeDefined();
+        expect(await reads.fixture(info.id)).toBeDefined();
     });
 });

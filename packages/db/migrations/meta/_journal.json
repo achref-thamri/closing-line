@@ -155,6 +155,13 @@
             "when": 1797199211168,
             "tag": "0021_drop_bet_logging",
             "breakpoints": true
+        },
+        {
+            "idx": 22,
+            "version": "7",
+            "when": 1797201138399,
+            "tag": "0022_drop_market",
+            "breakpoints": true
         }
     ]
 }

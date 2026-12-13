@@ -6,6 +6,7 @@ import type { Spent } from "../creditGuard.ts";
 import { ensurePlayers, FAVOURITE, SCANNER } from "../players.ts";
 import { pollOdds, type PollOddsDeps } from "../pollOdds.ts";
 import type { PriceGone, Tip } from "../tips.ts";
+import { testReads } from "@closing-line/db/testing";
 
 const config = parseConfig({
     ODDS_API_KEY: "k",
@@ -17,12 +18,14 @@ const balance = { used: 1, remaining: 499, lastCost: 1, takenAt: new Date() };
 
 let handle: DatabaseHandle;
 let repos: Repositories;
+let reads: ReturnType<typeof testReads>;
 let now: Date;
 let messages: string[];
 
 beforeAll(async () => {
     handle = await openDatabase({ kind: "pglite" });
     repos = createRepositories(handle.db);
+    reads = testReads(handle.db);
 });
 
 afterAll(async () => {
@@ -40,9 +43,9 @@ beforeEach(async () => {
 
 function quotes(bookmaker: string, home: number, draw: number, away: number, updatedAt = now): Quote[] {
     return [
-        { bookmaker, market: "h2h", selection: "home", price: home, updatedAt },
-        { bookmaker, market: "h2h", selection: "draw", price: draw, updatedAt },
-        { bookmaker, market: "h2h", selection: "away", price: away, updatedAt },
+        { bookmaker, selection: "home", price: home, updatedAt },
+        { bookmaker, selection: "draw", price: draw, updatedAt },
+        { bookmaker, selection: "away", price: away, updatedAt },
     ];
 }
 
@@ -83,8 +86,8 @@ describe("pollOdds", () => {
             "scan",
         );
         expect(report).toEqual({ skipped: false, events: 1, scannerBets: 0, favouriteBets: 0, closingUpdates: 0 });
-        expect(await repos.fixtures.get("a".repeat(32))).toMatchObject({ homeTeam: "Liverpool", status: "scheduled" });
-        expect(await repos.odds.latest("a".repeat(32))).toHaveLength(6);
+        expect(await reads.fixture("a".repeat(32))).toMatchObject({ homeTeam: "Liverpool", status: "scheduled" });
+        expect(await reads.latestOdds("a".repeat(32))).toHaveLength(6);
     });
 
     it("polls the reference books in the same call and stores their prices, but never bets at them", async () => {
@@ -94,8 +97,8 @@ describe("pollOdds", () => {
             ...config.bookmakers,
             ...config.referenceBookmakers,
         ]);
-        expect((await repos.odds.latest("a".repeat(32))).map((row) => row.bookmaker)).toContain("betsson");
-        expect(await repos.bets.forPlayer(SCANNER)).toEqual([]);
+        expect((await reads.latestOdds("a".repeat(32))).map((row) => row.bookmaker)).toContain("betsson");
+        expect(await reads.betsOf(SCANNER)).toEqual([]);
     });
 
     it("lets the scanner bet on value, once, and says so", async () => {
@@ -103,7 +106,7 @@ describe("pollOdds", () => {
         expect(await pollOdds(poll, "soccer_epl", "scan")).toMatchObject({ scannerBets: 1 });
         expect(await pollOdds(poll, "soccer_epl", "scan")).toMatchObject({ scannerBets: 0 });
 
-        const [bet] = await repos.bets.forPlayer(SCANNER);
+        const [bet] = await reads.betsOf(SCANNER);
         expect(bet).toMatchObject({ selection: "away", bookmaker: "unibet_se", lockedOdds: 2.75, status: "open" });
         expect(bet?.edgeAtBet).toBeGreaterThan(0.03);
         // Edge 8.2% seen, 3.5% likely kept: full Kelly 2.0%, quarter 0.5% of 10,000 kr is 50 kr.
@@ -127,7 +130,7 @@ describe("pollOdds", () => {
         expect(messages[1]).toMatch(
             /^⌛ Price gone: Arsenal, tipped at 2\.75 on \w{3} \d\d:\d\d\nLiverpool v Arsenal, Mon 13:00\nBest now 2\.45 at Unibet, below the fair 2\.54\. If you haven't bet it, skip it\. If you have, you got the better price\.$/,
         );
-        const [bet] = await repos.bets.forPlayer(SCANNER);
+        const [bet] = await reads.betsOf(SCANNER);
         expect(bet?.priceGoneAt).toEqual(now);
 
         now = new Date(now.getTime() + 3_600_000);
@@ -200,7 +203,7 @@ describe("pollOdds", () => {
         const totals = vi.spyOn(repos.bets, "totals");
         expect(await pollOdds(poll, "soccer_epl", "scan")).toMatchObject({ scannerBets: 2 });
         // Full Kelly on the 3.5% likely kept is 2.0%: 20 kr of 1,000, then 19 kr of the 980 left.
-        expect((await repos.bets.forPlayer(SCANNER)).map((bet) => bet.stakeOre)).toEqual([2_000, 1_900]);
+        expect((await reads.betsOf(SCANNER)).map((bet) => bet.stakeOre)).toEqual([2_000, 1_900]);
         // One read for the weekly loss pause, one for the bankroll.
         expect(totals).toHaveBeenCalledTimes(2);
         totals.mockRestore();
@@ -216,7 +219,7 @@ describe("pollOdds", () => {
             },
         };
         await pollOdds(poll, "soccer_epl", "scan");
-        const [bet] = await repos.bets.forPlayer(SCANNER);
+        const [bet] = await reads.betsOf(SCANNER);
         expect(bet?.lockedOdds).toBeCloseTo(2.71);
     });
 
@@ -260,19 +263,19 @@ describe("pollOdds", () => {
         const report = await pollOdds(deps([event(30)]), "soccer_epl", "closing");
         expect(report).toMatchObject({ favouriteBets: 1, closingUpdates: 2 });
 
-        const [scanner] = await repos.bets.forPlayer(SCANNER);
+        const [scanner] = await reads.betsOf(SCANNER);
         expect(scanner?.closingProvisional).toBe(false);
         expect(scanner?.closingFairOdds).toBeCloseTo(2.542, 3);
         expect(scanner?.clv).toBeCloseTo(2.75 / (scanner?.closingFairOdds ?? 1) - 1);
 
-        const [favourite] = await repos.bets.forPlayer(FAVOURITE);
+        const [favourite] = await reads.betsOf(FAVOURITE);
         expect(favourite).toMatchObject({
             selection: "away",
             lockedOdds: 2.47,
             bookmaker: "pinnacle",
             stakeOre: 10_000,
         });
-        const latest = await repos.odds.latest("a".repeat(32));
+        const latest = await reads.latestOdds("a".repeat(32));
         expect(latest.filter((row) => row.bookmaker === "pinnacle").map((row) => row.kind)).toEqual([
             "closing",
             "closing",
@@ -280,13 +283,13 @@ describe("pollOdds", () => {
         ]);
 
         await pollOdds(deps([event(30)]), "soccer_epl", "closing");
-        expect(await repos.bets.forPlayer(FAVOURITE)).toHaveLength(1);
+        expect(await reads.betsOf(FAVOURITE)).toHaveLength(1);
     });
 
     it("skips an edge too small for its odds, which Kelly would not bet", async () => {
         // 2.62 is a 3.05% edge, over the 3% threshold, but its full Kelly fraction is 1.9%, under the 2% minimum.
         await pollOdds(deps([event(24 * 60, quotes("unibet_se", 2.9, 3.4, 2.62))]), "soccer_epl", "scan");
-        expect(await repos.bets.forPlayer(SCANNER)).toEqual([]);
+        expect(await reads.betsOf(SCANNER)).toEqual([]);
         expect(messages).toEqual([]);
         expect((await repos.decisions.since(now)).map((decision) => decision.reason)).toEqual(["no_edge"]);
     });
@@ -294,7 +297,7 @@ describe("pollOdds", () => {
     it("tips a draw on a smaller Kelly fraction than a home or away win", async () => {
         // Fair draw about 3.56: 3.70 is a 3.9% edge with Kelly 1.5%, over the draw's 1% floor.
         await pollOdds(deps([event(24 * 60, quotes("unibet_se", 2.9, 3.7, 2.45))]), "soccer_epl", "scan");
-        expect((await repos.bets.forPlayer(SCANNER)).map((bet) => bet.selection)).toEqual(["draw"]);
+        expect((await reads.betsOf(SCANNER)).map((bet) => bet.selection)).toEqual(["draw"]);
     });
 
     it("raises a small Kelly stake to the minimum after the bankroll shrinks", async () => {
@@ -308,7 +311,7 @@ describe("pollOdds", () => {
             "soccer_epl",
             "scan",
         );
-        expect((await repos.bets.forPlayer(SCANNER)).map((bet) => bet.stakeOre)).toEqual([5_000]);
+        expect((await reads.betsOf(SCANNER)).map((bet) => bet.stakeOre)).toEqual([5_000]);
         expect(messages).toHaveLength(1);
     });
 
@@ -323,7 +326,7 @@ describe("pollOdds", () => {
             "soccer_epl",
             "scan",
         );
-        expect(await repos.bets.forPlayer(SCANNER)).toEqual([]);
+        expect(await reads.betsOf(SCANNER)).toEqual([]);
         expect((await repos.decisions.since(now)).map((decision) => decision.reason)).toEqual(["stake_too_small"]);
     });
 
@@ -334,7 +337,6 @@ describe("pollOdds", () => {
         const lost = await repos.bets.place({
             playerId: SCANNER,
             fixtureId: "c".repeat(32),
-            market: "h2h",
             selection: "home",
             stakeOre: 150_000,
             lockedOdds: 2,
@@ -364,7 +366,7 @@ describe("pollOdds", () => {
         });
         await pollOdds(deps([value]), "soccer_epl", "scan");
         // A match already under way gets no decision, but its prices are still stored.
-        expect(await repos.odds.latest("d".repeat(32))).toHaveLength(6);
+        expect(await reads.latestOdds("d".repeat(32))).toHaveLength(6);
 
         const decisions = await repos.decisions.since(now);
         expect(decisions.map((decision) => [decision.fixtureId[0], decision.outcome, decision.reason])).toEqual([
