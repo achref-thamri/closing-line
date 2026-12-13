@@ -27,7 +27,7 @@ fi
 
 ssh hetzner "bash -s -- '$(cat "$key.pub")'" <"$here/server-setup.sh"
 
-# A weekly copy of the newest backup on this Mac, checked hourly while the Mac is on.
+# A weekly copy of the newest backup on this Mac (Sundays 12:00, or at the next wake if asleep then).
 label=local.closing-line.pull-backup
 plist="$HOME/Library/LaunchAgents/$label.plist"
 mkdir -p "$HOME/Library/LaunchAgents" "$HOME/Backups/closing-line"
@@ -38,8 +38,7 @@ cat >"$plist" <<PLIST
 <dict>
     <key>Label</key><string>$label</string>
     <key>ProgramArguments</key><array><string>/bin/bash</string><string>$here/pull-backup.sh</string></array>
-    <key>StartInterval</key><integer>3600</integer>
-    <key>RunAtLoad</key><true/>
+    <key>StartCalendarInterval</key><dict><key>Weekday</key><integer>0</integer><key>Hour</key><integer>12</integer></dict>
     <key>StandardOutPath</key><string>$HOME/Backups/closing-line/pull.log</string>
     <key>StandardErrorPath</key><string>$HOME/Backups/closing-line/pull.log</string>
 </dict>
