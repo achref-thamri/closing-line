@@ -15,7 +15,7 @@ export interface Polling {
 
 /**
  * Restarts Telegram polling when it fails. While it's down `isUp` is false and the health ping stops, since nobody
- * could log bets. One alert per outage.
+ * can join or turn tips on or off. One alert per outage.
  */
 export function keepPolling(options: {
     start: () => Promise<void>;

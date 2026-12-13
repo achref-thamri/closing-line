@@ -33,7 +33,6 @@ function deps(nowIso: string, handlers: Partial<JobHandlers>): RunnerDeps {
             morning_poll: ok,
             prekickoff_poll: ok,
             weekly_report: ok,
-            remind: ok,
             ...handlers,
         },
         now: () => new Date(nowIso),

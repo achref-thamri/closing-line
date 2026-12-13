@@ -1,9 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { botInfo } from "../../../__tests__/helpers.ts";
-import type { BetFlow } from "../../../app/betFlow.ts";
-import type { Bettors } from "../../../app/bettors.ts";
-import { hasAction, type Reply } from "../../../app/chat.ts";
-import type { SettleFlow } from "../../../app/settleFlow.ts";
+import { hasAction } from "../../../app/chat.ts";
 import { silentLogger } from "../../../lib/logger.ts";
 import { COMMANDS, createTelegramBot, type BotFlows } from "../bot.ts";
 
@@ -12,29 +9,20 @@ const from = { id: 200, is_bot: false, first_name: "Sam" } as const;
 
 let calls: { method: string; payload: Record<string, unknown> }[];
 
-/** Stand-in flows: each owns its real button prefixes and does only what a test passes in. */
-function setup(
-    flows: {
-        bettors?: Partial<Bettors>;
-        bets?: Partial<BetFlow>;
-        settle?: Partial<SettleFlow>;
-    } = {},
-) {
+/** A stand-in bettors flow: it owns the real join buttons and does only what a test passes in. */
+function setup(overrides: Partial<BotFlows> = {}) {
     const bot = createTelegramBot({ botToken: "1:secret", logger: silentLogger, botInfo });
     bot.api.config.use((_prev, method, payload) => {
         calls.push({ method, payload });
         // grammY types each reply by the method called; one stand-in for every method can't be typed.
         return Promise.resolve({ ok: true, result: true } as never);
     });
-    const owns = (actions: string[]) => (data: string) => hasAction(data, actions);
     bot.attach({
-        bettors: { owns: owns(["ap", "dn"]), ...flows.bettors } as BotFlows["bettors"],
-        bets: { owns: owns(["w", "t", "x", "tb"]), ...flows.bets } as BotFlows["bets"],
-        settle: {
-            owns: owns(["st", "hd"]),
-            amount: () => Promise.resolve(undefined),
-            ...flows.settle,
-        } as BotFlows["settle"],
+        owns: (data) => hasAction(data, ["ap", "dn"]),
+        start: () => Promise.resolve({ text: "" }),
+        tips: () => Promise.resolve({ text: "" }),
+        tap: () => Promise.resolve({ text: "" }),
+        ...overrides,
     });
     return bot;
 }
@@ -64,115 +52,48 @@ function tapUpdate(data: string, updateId = 1) {
 }
 
 const sent = (method: string) => calls.filter((call) => call.method === method).map((call) => call.payload);
-const question: Reply = { text: "New bet. Which sport?", keyboard: [[{ text: "⚽ Football", data: "w:football" }]] };
 
 beforeEach(() => {
     calls = [];
 });
 
-describe("bet bot", () => {
-    it("answers /start, /log, /tips and /open", async () => {
-        const isAllowed = vi.fn().mockResolvedValue(true);
+describe("telegram bot", () => {
+    it("answers /start and /tips, and lists them for Telegram's menu", async () => {
         const start = vi.fn().mockResolvedValue({ text: "Welcome" });
-        const bet = vi.fn().mockResolvedValue(question);
         const tips = vi.fn().mockResolvedValue({ text: "Value tips are off." });
-        const open = vi.fn().mockResolvedValue([{ text: "No open bets." }]);
-        const bot = setup({ bettors: { isAllowed, start, tips }, bets: { bet }, settle: { open } });
+        const bot = setup({ start, tips });
         await bot.handleUpdate(command("/start"));
-        await bot.handleUpdate(command("/log", 2));
-        await bot.handleUpdate(command("/tips off", 3));
-        await bot.handleUpdate(command("/open", 4));
+        await bot.handleUpdate(command("/tips off", 2));
         expect(start).toHaveBeenCalledWith(200, "Sam");
         expect(tips).toHaveBeenCalledWith(200, "Sam", "off");
-        expect(sent("sendMessage")).toEqual([
-            expect.objectContaining({ text: "Welcome" }),
-            expect.objectContaining({
-                text: "New bet. Which sport?",
-                reply_markup: { inline_keyboard: [[{ text: "⚽ Football", callback_data: "w:football" }]] },
-            }),
-            expect.objectContaining({ text: "Value tips are off." }),
-            expect.objectContaining({ text: "No open bets." }),
-        ]);
+        expect(sent("sendMessage").map((payload) => payload.text)).toEqual(["Welcome", "Value tips are off."]);
+        expect(COMMANDS.map((each) => each.command)).toEqual(["tips", "start"]);
     });
 
-    it("routes button taps and edits the question in place", async () => {
-        const tap = vi.fn().mockResolvedValue({ text: "Which match?" });
-        const settleTap = vi.fn().mockResolvedValue({ text: "✅ won" });
-        const decide = vi.fn().mockResolvedValue({ text: "Sam can now log bets." });
-        const bot = setup({ bettors: { tap: decide }, bets: { tap }, settle: { tap: settleTap } });
-        await bot.handleUpdate(tapUpdate("w:football"));
-        await bot.handleUpdate(tapUpdate("st:b1:w", 2));
-        await bot.handleUpdate(tapUpdate("ap:300", 3));
-        await bot.handleUpdate(tapUpdate("zz:1", 4));
-        expect(tap).toHaveBeenCalledWith(200, "w:football");
-        expect(settleTap).toHaveBeenCalledWith(200, "st:b1:w");
-        expect(decide).toHaveBeenCalledWith(200, "ap:300");
+    it("routes join buttons and edits the message in place", async () => {
+        const tap = vi.fn().mockResolvedValue({ text: "Sam now gets the tips." });
+        const bot = setup({ tap });
+        await bot.handleUpdate(tapUpdate("ap:300"));
+        await bot.handleUpdate(tapUpdate("zz:1", 2));
+        expect(tap).toHaveBeenCalledWith(200, "ap:300");
         expect(sent("editMessageText").map((payload) => payload.text)).toEqual([
-            "Which match?",
-            "✅ won",
-            "Sam can now log bets.",
+            "Sam now gets the tips.",
             "Unknown button.",
         ]);
-        expect(sent("answerCallbackQuery")).toHaveLength(4);
+        expect(sent("answerCallbackQuery")).toHaveLength(2);
     });
 
     it("still answers the tap when the flow throws, so the button stops spinning", async () => {
         const tap = vi.fn().mockRejectedValue(new Error("database down"));
-        const bot = setup({ bets: { tap } });
-        await expect(bot.handleUpdate(tapUpdate("w:football"))).rejects.toThrow("database down");
+        const bot = setup({ tap });
+        await expect(bot.handleUpdate(tapUpdate("ap:300"))).rejects.toThrow("database down");
         expect(sent("answerCallbackQuery")).toHaveLength(1);
-    });
-
-    it("answers a tap with a new message when asked, leaving the tapped message (a tip) as it is", async () => {
-        const tap = vi.fn().mockResolvedValue({ text: "Did you get 3.25?", newMessage: true });
-        const bot = setup({ bets: { tap } });
-        await bot.handleUpdate(tapUpdate("tb:f:away:nordicbet:3.25"));
-        expect(sent("editMessageText")).toEqual([]);
-        expect(sent("sendMessage").map((payload) => payload.text)).toEqual(["Did you get 3.25?"]);
-        expect(sent("answerCallbackQuery")).toHaveLength(1);
-    });
-
-    it("gives typed text to a waiting cash-out first, then to the bet being entered", async () => {
-        const amount = vi.fn().mockResolvedValueOnce({ text: "💰 cashed out" }).mockResolvedValueOnce(undefined);
-        const text = vi.fn().mockResolvedValue([{ text: "Which market?" }]);
-        const bot = setup({ bets: { text }, settle: { amount } });
-        await bot.handleUpdate(message({ text: "2557" }));
-        await bot.handleUpdate(message({ text: "Bayern – Arsenal" }, 2));
-        expect(text).toHaveBeenCalledWith(200, "Bayern – Arsenal");
-        expect(sent("sendMessage").map((payload) => payload.text)).toEqual(["💰 cashed out", "Which market?"]);
-    });
-
-    it("points bettors who send screenshots to /log and ignores strangers' files", async () => {
-        const isAllowed = vi.fn().mockResolvedValueOnce(true).mockResolvedValueOnce(false);
-        const bot = setup({ bettors: { isAllowed } });
-        const photo = { photo: [{ file_id: "p", file_unique_id: "p", width: 1, height: 1 }] };
-        await bot.handleUpdate(message(photo));
-        await bot.handleUpdate(message(photo, 2));
-        expect(sent("sendMessage").map((payload) => payload.text)).toEqual([
-            "Screenshots are not read. Send /log and answer the questions instead.",
-        ]);
-    });
-
-    it("keeps /bet working and lists the commands for Telegram's menu", async () => {
-        const bet = vi.fn().mockResolvedValue(question);
-        const bot = setup({ bets: { bet } });
-        await bot.handleUpdate(command("/bet"));
-        expect(bet).toHaveBeenCalledWith(200);
-        expect(COMMANDS.map((each) => each.command)).toEqual(["log", "open", "undo", "tips", "start"]);
-    });
-
-    it("answers /undo", async () => {
-        const undo = vi.fn().mockResolvedValue({ text: "Nothing to undo." });
-        const bot = setup({ bets: { undo } });
-        await bot.handleUpdate(command("/undo"));
-        expect(undo).toHaveBeenCalledWith(200);
-        expect(sent("sendMessage").map((payload) => payload.text)).toEqual(["Nothing to undo."]);
     });
 
     it("answers a tap on a message without a chat and does nothing else", async () => {
         const tap = vi.fn();
-        const bot = setup({ bets: { tap } });
-        const update = tapUpdate("w:football");
+        const bot = setup({ tap });
+        const update = tapUpdate("ap:300");
         const { message: _message, ...inline } = update.callback_query;
         await bot.handleUpdate({ ...update, callback_query: { ...inline, inline_message_id: "i" } });
         expect(tap).not.toHaveBeenCalled();

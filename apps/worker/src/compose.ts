@@ -4,12 +4,9 @@ import { FootballDataClient } from "./adapters/footballData/client.ts";
 import { OddsApiClient } from "./adapters/oddsApi/client.ts";
 import type { BotFullInfo } from "grammy/types";
 import { createTelegramBot, type TelegramBot } from "./adapters/telegram/bot.ts";
-import { BetFlow } from "./app/betFlow.ts";
 import { Bettors } from "./app/bettors.ts";
 import { CreditGuard } from "./app/creditGuard.ts";
 import { pollOdds, type PollReport } from "./app/pollOdds.ts";
-import { remindOpenBets } from "./app/reminders.ts";
-import { SettleFlow } from "./app/settleFlow.ts";
 import { settleBets } from "./app/settleBets.ts";
 import { syncFixtures } from "./app/syncFixtures.ts";
 import { createPriceGoneSender, createTipSender, tipRecipients } from "./app/tips.ts";
@@ -29,7 +26,7 @@ export interface Worker {
     notify: Notify;
     /** The scheduler's jobs, for `tick`. */
     runner: RunnerDeps;
-    /** The bet flow and settle flow, attached and ready to start. */
+    /** The Telegram commands, attached and ready to start. */
     bot: TelegramBot;
 }
 
@@ -94,10 +91,6 @@ export function compose(options: {
                 logger.warn({ unmatched: report.unmatched }, "fixtures without a result yet");
             return { status: "succeeded", message: `${report.fixtures} fixtures, ${report.settledBets} bets settled` };
         },
-        remind: async () => ({
-            status: "succeeded",
-            message: `${await remindOpenBets({ repos, send: sendText, now })} reminded`,
-        }),
         weekly_report: async () => {
             // Everyone learns from the report, so every bettor gets it, tips paused or not.
             const report = await weeklyReport({ repos, config, now });
@@ -107,13 +100,8 @@ export function compose(options: {
         },
     };
 
-    // Bettors log, settle and look up bets in Telegram.
-    const bettors = new Bettors({ repos, config, messenger: bot.messenger, now });
-    bot.attach({
-        bettors,
-        bets: new BetFlow({ repos, bettors, config, messenger: bot.messenger, logger, now }),
-        settle: new SettleFlow({ repos, messenger: bot.messenger, ownerChatId, logger, now }),
-    });
+    // Bettors join and turn tips on or off in Telegram.
+    bot.attach(new Bettors({ repos, config, messenger: bot.messenger, now }));
 
     return {
         repos,

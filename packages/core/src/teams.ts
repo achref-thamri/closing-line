@@ -1,16 +1,3 @@
-/**
- * The two sides of "Bayern – Arsenal", "Bayern v Arsenal" or "Bayern-Arsenal"; empty when it does not split. A
- * separator with spaces around it wins, so "Paris Saint-Germain – Lille" keeps the hyphen in the team name.
- */
-export function teamsOf(eventName: string): [string, string] | [] {
-    // One space at a time keeps the split linear; runs of whitespace would make these patterns quadratic.
-    const name = eventName.replace(/\s+/g, " ");
-    const spaced = / (?:v|vs|–|-) /i;
-    const parts = name.split(spaced.test(name) ? spaced : / ?[–-] ?/).map((part) => part.trim());
-    const [home, away] = parts;
-    return parts.length === 2 && home && away ? [home, away] : [];
-}
-
 /** Words that only say "football club" and differ between data sources. */
 const FILLER = new Set(["fc", "afc", "cf", "sc", "ac", "the"]);
 
@@ -78,22 +65,6 @@ export function matchFixture<T extends ResultCandidate>(
             Math.abs(candidate.kickoff.getTime() - fixture.kickoff.getTime()) <= toleranceMs &&
             sameTeam(fixture.homeTeam, candidate.home) &&
             sameTeam(fixture.awayTeam, candidate.away),
-    );
-    return matches.length === 1 ? matches[0] : undefined;
-}
-
-/**
- * The one fixture a typed match names, home side first as bookmakers list it ("Bayern – Arsenal" for Bayern
- * München v Arsenal); nothing when the text does not split into two teams, or when none or several fit.
- */
-export function fixtureNamed<T extends { homeTeam: string; awayTeam: string }>(
-    eventName: string,
-    fixtures: readonly T[],
-): T | undefined {
-    const [home, away] = teamsOf(eventName);
-    if (!home || !away) return undefined;
-    const matches = fixtures.filter(
-        (fixture) => sameTeam(home, [fixture.homeTeam]) && sameTeam(away, [fixture.awayTeam]),
     );
     return matches.length === 1 ? matches[0] : undefined;
 }

@@ -115,7 +115,7 @@ export const settingsSchema = zod
         benchmarkStake: zod.number().positive().default(100),
         /** Polls this close to kickoff record closing prices and place the benchmark bet. */
         closingWindowMinutes: zod.int().positive().max(180).default(45),
-        // Bettors who log their own bets in Telegram; each gets this paper bankroll.
+        // People who get the tips in Telegram; each gets this paper bankroll.
         bettors: zod
             .strictObject({
                 maxBankrollFraction: fraction.default(0.05),

@@ -110,18 +110,16 @@ function database(): Promise<DatabaseHandle> {
 export async function loadDashboard(requestedPage?: string, requestedPlayer?: string): Promise<Dashboard> {
     const repos = createRepositories((await database()).db);
     const totals = await repos.bets.totals();
-    const list = await repos.players.list();
+    // Bettor players only get the tips; they have no bets to show.
+    const list = (await repos.players.list()).filter((player) => player.kind !== "bettor");
     // Settled bets for the CLV chart and the go-live check; the scanner's only under today's rules.
     const settledByPlayer = new Map(
         await Promise.all(
-            list
-                .filter((player) => player.kind !== "bettor")
-                .map(async (player) => {
-                    const settled = await repos.bets.settledWithFixture(player.id);
-                    const counted =
-                        player.kind === "scanner" ? settled.filter((bet) => underTodaysRules(bet)) : settled;
-                    return [player.id, counted] as const;
-                }),
+            list.map(async (player) => {
+                const settled = await repos.bets.settledWithFixture(player.id);
+                const counted = player.kind === "scanner" ? settled.filter((bet) => underTodaysRules(bet)) : settled;
+                return [player.id, counted] as const;
+            }),
         ),
     );
     const players = await Promise.all(

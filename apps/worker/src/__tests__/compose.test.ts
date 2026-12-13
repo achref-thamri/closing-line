@@ -111,15 +111,6 @@ describe("compose", () => {
         expect(chats.sort()).toEqual([1, 2]);
     });
 
-    it("runs the reminder job", async () => {
-        vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}"));
-        const { runner } = composeOffline().worker;
-        expect(await runner.handlers.remind({ key: "r", kind: "remind" })).toEqual({
-            status: "succeeded",
-            message: "0 reminded",
-        });
-    });
-
     it("reports a poll the credit guard refused as skipped", async () => {
         vi.spyOn(globalThis, "fetch").mockResolvedValue(
             new Response("[]", {

@@ -1,19 +1,12 @@
-import { bookName, type Outcome, type ValueOffer } from "@closing-line/core";
+import { bookName, type ValueOffer } from "@closing-line/core";
 import type { Player } from "@closing-line/db";
 import { messageOf } from "../lib/errors.ts";
 import type { Logger } from "../lib/logger.ts";
-import type { Keyboard, Reply } from "./chat.ts";
+import type { Reply } from "./chat.ts";
 import { percent } from "./format.ts";
-
-/** "I bet this" buttons under a tip, one per bookmaker that pays enough, best first. */
-const TIP_BUTTONS = 3;
-/** Telegram's limit on a button's data. */
-const MAX_BUTTON_DATA_BYTES = 64;
 
 /** A value bet the scanner found, with every bookmaker that pays enough. */
 export interface Tip {
-    fixtureId: string;
-    selection: Outcome;
     homeTeam: string;
     awayTeam: string;
     kickoff: Date;
@@ -96,21 +89,6 @@ export function tipRecipients(
     return [{ chatId: ownerChatId, muted: false }, ...bettors];
 }
 
-/**
- * One "I bet this" button per bookmaker that pays enough: `tb:<fixture>:<selection>:<bookmaker>:<odds>`, which
- * the bet flow turns into a bet with everything but the stake filled in.
- */
-export function tipKeyboard(tip: Tip): Keyboard {
-    return tip.offers
-        .map((offer) => ({
-            text: `✅ I bet this at ${bookName(offer.bookmaker)} ${offer.offeredOdds.toFixed(2)}`,
-            data: `tb:${tip.fixtureId}:${tip.selection}:${offer.bookmaker}:${offer.offeredOdds.toFixed(2)}`,
-        }))
-        .filter((button) => Buffer.byteLength(button.data) <= MAX_BUTTON_DATA_BYTES)
-        .slice(0, TIP_BUTTONS)
-        .map((button) => [button]);
-}
-
 interface SenderOptions {
     recipients: () => Promise<TipRecipient[]>;
     send: (chatId: number, reply: Reply) => Promise<void>;
@@ -134,12 +112,12 @@ async function broadcast(options: SenderOptions, reply: Reply, what: string): Pr
     return results.filter((result) => result.status === "fulfilled").length;
 }
 
-/** Sends the same tip, with its "I bet this" buttons, to everyone who gets tips. */
+/** Sends the same tip to everyone who gets tips. */
 export function createTipSender(options: SenderOptions): (tip: Tip) => Promise<void> {
     return async (tip) => {
         const text = formatTip(tip, options.timeZone);
         if (!text) return;
-        const sent = await broadcast(options, { text, keyboard: tipKeyboard(tip) }, "value tip");
+        const sent = await broadcast(options, { text }, "value tip");
         options.logger.info({ pick: tip.pick, offers: tip.offers.length, sent }, "value tip sent");
     };
 }

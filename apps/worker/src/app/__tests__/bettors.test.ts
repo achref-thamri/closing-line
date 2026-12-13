@@ -53,14 +53,14 @@ async function letFriendIn(): Promise<void> {
 describe("access", () => {
     it("asks the owner about a stranger and lets them in on Allow", async () => {
         expect((await bettors.start(FRIEND, "Sam")).text).toMatch(/owner has been asked/);
-        expect(sent[0]).toMatchObject({ chatId: OWNER, reply: { text: "Sam wants to log bets with Closing Line." } });
+        expect(sent[0]).toMatchObject({ chatId: OWNER, reply: { text: "Sam wants to get Closing Line tips." } });
         expect(await bettors.isAllowed(FRIEND)).toBe(false);
         // While waiting, a second /start does not ask the owner again.
         expect(await bettors.isWaiting(FRIEND)).toBe(true);
         expect((await bettors.start(FRIEND, "Sam")).text).toMatch(/^Still waiting/);
         expect(sent).toHaveLength(1);
 
-        expect((await bettors.tap(OWNER, button(sent[0]?.reply, "Allow"))).text).toBe("Sam can now log bets.");
+        expect((await bettors.tap(OWNER, button(sent[0]?.reply, "Allow"))).text).toBe("Sam now gets the tips.");
         expect(sent[1]).toMatchObject({
             chatId: FRIEND,
             reply: { text: expect.stringMatching(/^You're in!/) as string },
@@ -71,7 +71,7 @@ describe("access", () => {
             kind: "bettor",
             startingBankrollOre: 6_000_000,
         });
-        expect((await bettors.start(FRIEND, "Sam")).text).toMatch(/^Send \/log right after placing a bet/);
+        expect((await bettors.start(FRIEND, "Sam")).text).toMatch(/^You get the value tips/);
     });
 
     it("keeps a stranger out on Deny, and only the owner decides", async () => {
@@ -107,7 +107,7 @@ describe("restarts", () => {
         await bettors.start(FRIEND, "Sam");
         restart();
         expect((await bettors.start(FRIEND, "Sam")).text).toMatch(/^Still waiting/);
-        expect((await bettors.tap(OWNER, button(sent[0]?.reply, "Allow"))).text).toBe("Sam can now log bets.");
+        expect((await bettors.tap(OWNER, button(sent[0]?.reply, "Allow"))).text).toBe("Sam now gets the tips.");
     });
 });
 

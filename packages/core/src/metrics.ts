@@ -9,7 +9,7 @@ export interface MetricsBet {
 }
 
 export interface PlayerStats {
-    /** Won, lost and cashed-out bets; void bets are counted separately and leave ROI alone. */
+    /** Won and lost bets; void bets are counted separately and leave ROI alone. */
     settled: number;
     won: number;
     void: number;
@@ -30,7 +30,7 @@ export interface PlayerTotals {
     won: number;
     void: number;
     open: number;
-    /** Stakes of won, lost and cashed-out bets. */
+    /** Stakes of won and lost bets. */
     stakedOre: number;
     /** Profit of every settled bet (void is zero). */
     profitOre: number;
@@ -57,7 +57,7 @@ export function statsFromTotals(totals: PlayerTotals): PlayerStats {
 
 /** Totals for bets held in memory, matching what `bets.totals` computes in SQL. */
 export function totalsOf(bets: readonly MetricsBet[]): PlayerTotals {
-    const decided = bets.filter((bet) => bet.status === "won" || bet.status === "lost" || bet.status === "cashed_out");
+    const decided = bets.filter((bet) => bet.status === "won" || bet.status === "lost");
     const open = bets.filter((bet) => bet.status === "open");
     const clvs = bets.flatMap((bet) => (bet.clv === null ? [] : [bet.clv]));
     return {
@@ -104,4 +104,18 @@ export function bankrollSeries(startingOre: number, start: Date, bets: readonly 
         points.push({ at: bet.settledAt, bankrollOre });
     }
     return points;
+}
+
+/** Results per group, e.g. per league; bets with no key are left out. */
+export function statsBy<T extends MetricsBet>(
+    bets: readonly T[],
+    keyOf: (bet: T) => string | null | undefined,
+): Map<string, PlayerStats> {
+    const groups = new Map<string, T[]>();
+    for (const bet of bets) {
+        const key = keyOf(bet);
+        if (key === null || key === undefined) continue;
+        groups.set(key, [...(groups.get(key) ?? []), bet]);
+    }
+    return new Map([...groups].map(([key, group]) => [key, playerStats(group)]));
 }

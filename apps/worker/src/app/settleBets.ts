@@ -1,5 +1,5 @@
 import type { Config } from "@closing-line/config";
-import { matchFixture, settle1x2, settlesFromScore, toOutcome, type MatchResult, HOUR_MS } from "@closing-line/core";
+import { matchFixture, settle1x2, toOutcome, type MatchResult, HOUR_MS } from "@closing-line/core";
 import type { Fixture, Repositories } from "@closing-line/db";
 import * as zod from "zod";
 import { messageOf } from "../lib/errors.ts";
@@ -165,7 +165,7 @@ async function settleFixtureBets(
     now: Date,
     names: ReadonlyMap<string, string>,
 ): Promise<string[]> {
-    const open = (await deps.repos.bets.open([fixtureId])).filter((bet) => settlesFromScore(bet));
+    const open = await deps.repos.bets.open([fixtureId]);
     const settlements = open.map((bet) => ({
         bet,
         settlement: settle1x2(

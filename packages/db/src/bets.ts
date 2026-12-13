@@ -1,5 +1,5 @@
-import type { LaterPrice, MatchResult, PlayerTotals, SlipStatus } from "@closing-line/core";
-import { and, desc, eq, gt, gte, inArray, isNotNull, isNull, sql, type SQL } from "drizzle-orm";
+import type { LaterPrice, MatchResult, PlayerTotals, Settlement as ScoreSettlement } from "@closing-line/core";
+import { and, desc, eq, gt, gte, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import type { Database } from "./client.ts";
 import { bets, fixtures, oddsSnapshots } from "./schema.ts";
@@ -9,18 +9,11 @@ export type NewBet = Omit<
     typeof bets.$inferInsert,
     "id" | "status" | "closingFairOdds" | "clv" | "profitOre" | "settledAt"
 >;
-/** `fixture` is null for bets on events we do not track, which carry `eventName` instead. */
-export type BetWithFixture = Bet & {
-    fixture: Pick<typeof fixtures.$inferSelect, "homeTeam" | "awayTeam" | "kickoff" | "league"> | null;
-};
+export type Settlement = ScoreSettlement & { settledAt: Date };
 
-export interface Settlement {
-    status: SlipStatus;
-    profitOre: number;
-    settledAt: Date;
-    cashoutOfferOre?: number;
-    impliedCurrentOdds?: number;
-}
+export type BetWithFixture = Bet & {
+    fixture: Pick<typeof fixtures.$inferSelect, "homeTeam" | "awayTeam" | "kickoff" | "league">;
+};
 
 /** Bets of every player: placing them, closing prices, settlement, and the reads behind the reports and dashboard. */
 export function betRepository(db: Database) {
@@ -42,8 +35,8 @@ export function betRepository(db: Database) {
                 .orderBy(bets.createdAt);
         },
         /**
-         * Bets with their match, for the dashboard table: open bets first, soonest kickoff first (a bet on an
-         * untracked match by when it was logged), then settled bets, latest result first. `offset` skips that
+         * Bets with their match, for the dashboard table: open bets first, soonest kickoff first, then settled bets,
+         * latest result first. `offset` skips that
          * many for paging.
          */
         async listing(limit: number, playerId?: string, offset = 0): Promise<BetWithFixture[]> {
@@ -58,11 +51,11 @@ export function betRepository(db: Database) {
                     },
                 })
                 .from(bets)
-                .leftJoin(fixtures, eq(bets.fixtureId, fixtures.id))
+                .innerJoin(fixtures, eq(bets.fixtureId, fixtures.id))
                 .where(playerId ? eq(bets.playerId, playerId) : undefined)
                 .orderBy(
                     sql`${bets.status} = 'open' desc`,
-                    sql`case when ${bets.status} = 'open' then coalesce(${fixtures.kickoff}, ${bets.receivedAt}, ${bets.createdAt}) end asc`,
+                    sql`case when ${bets.status} = 'open' then ${fixtures.kickoff} end asc`,
                     desc(bets.settledAt),
                     desc(bets.createdAt),
                     desc(bets.id),
@@ -76,7 +69,7 @@ export function betRepository(db: Database) {
          * With `settledSince`, only bets settled at or after it count (open bets are left out).
          */
         async totals(options: { settledSince?: Date } = {}): Promise<Map<string, PlayerTotals>> {
-            const decided = sql`${bets.status} in ('won', 'lost', 'cashed_out')`;
+            const decided = sql`${bets.status} in ('won', 'lost')`;
             const count = (condition: SQL) => sql<number>`count(*) filter (where ${condition})`.mapWith(Number);
             const sum = (column: SQL, condition: SQL) =>
                 sql<number>`coalesce(sum(${column}) filter (where ${condition}), 0)`.mapWith(Number);
@@ -147,23 +140,16 @@ export function betRepository(db: Database) {
                 .where(eq(bets.id, id));
         },
         /**
-         * A player's match-result bets placed since `since`, each with the prices its bookmaker showed for the same
+         * A player's bets placed since `since`, each with the prices its bookmaker showed for the same
          * selection in later polls, oldest bet first. For the scanner these are its tips.
          */
         async withLaterPrices(playerId: string, since: Date): Promise<{ bet: Bet; later: LaterPrice[] }[]> {
             const placed = await db
                 .select()
                 .from(bets)
-                .where(
-                    and(
-                        eq(bets.playerId, playerId),
-                        eq(bets.market, "h2h"),
-                        isNotNull(bets.fixtureId),
-                        gte(bets.createdAt, since),
-                    ),
-                )
+                .where(and(eq(bets.playerId, playerId), gte(bets.createdAt, since)))
                 .orderBy(bets.createdAt);
-            const fixtureIds = [...new Set(placed.flatMap((bet) => (bet.fixtureId ? [bet.fixtureId] : [])))];
+            const fixtureIds = [...new Set(placed.map((bet) => bet.fixtureId))];
             if (fixtureIds.length === 0) return [];
             const snapshots = await db
                 .select({
@@ -203,43 +189,6 @@ export function betRepository(db: Database) {
                 .orderBy(bets.settledAt);
             return rows.map(({ bet, ...fixture }) => ({ ...bet, ...fixture }));
         },
-        /** Deletes a bet the player logged themselves, while it is open; false when there is no such bet. */
-        async removeOwnOpen(id: string, playerId: string): Promise<boolean> {
-            const rows = await db
-                .delete(bets)
-                .where(
-                    and(
-                        eq(bets.id, id),
-                        eq(bets.playerId, playerId),
-                        eq(bets.status, "open"),
-                        eq(bets.selfReported, true),
-                    ),
-                )
-                .returning({ id: bets.id });
-            return rows.length > 0;
-        },
-        async get(id: string): Promise<Bet | undefined> {
-            const [row] = await db.select().from(bets).where(eq(bets.id, id));
-            return row;
-        },
-        openFor(playerId: string): Promise<Bet[]> {
-            return db
-                .select()
-                .from(bets)
-                .where(and(eq(bets.playerId, playerId), eq(bets.status, "open")))
-                .orderBy(bets.createdAt);
-        },
-        /** For a cashed-out bet: how the selection itself ended. */
-        async setHeldStatus(id: string, heldStatus: "won" | "lost" | "void"): Promise<void> {
-            await db
-                .update(bets)
-                .set({ heldStatus })
-                .where(and(eq(bets.id, id), eq(bets.status, "cashed_out")));
-        },
-        /**
-         * Settles an open bet once; false when it was already settled. A cash-out also records the offer and the
-         * price it implies; its price move comes from `impliedCurrentOdds`, not `clv`.
-         */
         /**
          * Settles a fixture in one transaction: each listed bet that is still open, then the fixture's result, so a
          * failure leaves both as they were. Returns the ids of the bets it settled.
@@ -270,6 +219,7 @@ export function betRepository(db: Database) {
                 return settled;
             });
         },
+        /** Settles an open bet once; false when it was already settled. */
         async settle(id: string, settlement: Settlement): Promise<boolean> {
             const rows = await db
                 .update(bets)

@@ -47,24 +47,6 @@ function bet(overrides: Partial<NewBet> = {}): NewBet {
     };
 }
 
-/** A bettor's player-prop bet, logged in Telegram, on a match we do not track. */
-function slipBet(overrides: Partial<NewBet> = {}): NewBet {
-    return {
-        playerId: "friend",
-        eventName: "Bayern München – Borussia Dortmund",
-        market: "player_shots_on_target",
-        selection: "over",
-        playerName: "Jobe Bellingham",
-        line: 0.5,
-        stakeOre: 100_000,
-        lockedOdds: 3.4,
-        bookmaker: "nordicbet",
-        selfReported: true,
-        tag: "game_read",
-        ...overrides,
-    };
-}
-
 describe("empty batches", () => {
     it("are no-ops", async () => {
         await repos.players.ensure([]);
@@ -197,7 +179,7 @@ describe("odds", () => {
 describe("bets", () => {
     it("places a bet once per player and selection", async () => {
         const placed = await repos.bets.place(bet());
-        expect(placed).toMatchObject({ status: "open", stakeOre: 15_000, selfReported: false });
+        expect(placed).toMatchObject({ status: "open", stakeOre: 15_000 });
         expect(await repos.bets.place(bet({ stakeOre: 30_000 }))).toBeUndefined();
         expect(await repos.bets.place(bet({ playerId: "friend" }))).toBeDefined();
         expect(await repos.bets.open()).toHaveLength(2);
@@ -218,7 +200,7 @@ describe("bets", () => {
         expect(await repos.bets.settle(placed.id, { status: "won", profitOre: 23_100, settledAt })).toBe(true);
         expect(await repos.bets.settle(placed.id, { status: "lost", profitOre: -15_000, settledAt })).toBe(false);
 
-        const [stored] = await repos.bets.forPlayer("scanner");
+        const [stored] = await repos.bets.listing(1);
         expect(stored).toMatchObject({
             status: "won",
             profitOre: 23_100,
@@ -262,31 +244,6 @@ describe("bets", () => {
         expect(await repos.bets.listing(10, undefined, 5)).toEqual([]);
     });
 
-    it("stores a bet from a slip on an event we do not track", async () => {
-        const placed = await repos.bets.place(
-            slipBet({
-                sport: "counter_strike",
-                eventName: "Aurora – Team Liquid",
-                market: "winner",
-                selection: "Team Liquid",
-                lockedOdds: 3.25,
-            }),
-        );
-        expect(placed).toMatchObject({ fixtureId: null, sport: "counter_strike", tag: "game_read" });
-        const [listed] = await repos.bets.listing(1);
-        expect(listed).toMatchObject({ eventName: "Aurora – Team Liquid", fixture: null });
-    });
-
-    it("lets a bettor log the same player at two lines", async () => {
-        expect(await repos.bets.place(slipBet({ selection: "over", line: 0.5 }))).toBeDefined();
-        expect(await repos.bets.place(slipBet({ selection: "over", line: 1.5 }))).toBeDefined();
-        expect(await repos.bets.forPlayer("friend")).toHaveLength(2);
-    });
-
-    it("rejects a bet with neither a fixture nor an event name", async () => {
-        await expect(repos.bets.place(slipBet({ fixtureId: null, eventName: null }))).rejects.toThrow();
-    });
-
     it("filters open bets by fixture", async () => {
         await repos.fixtures.upsert([{ ...fixture, id: "evt2" }]);
         await repos.bets.place(bet());
@@ -301,7 +258,7 @@ describe("bets", () => {
         if (!placed) throw new Error("the bet wasn't placed");
         const profitOre = 99_900_000_000;
         await repos.bets.settle(placed.id, { status: "won", profitOre, settledAt: new Date() });
-        expect(await repos.bets.get(placed.id)).toMatchObject({ stakeOre: 100_000_000, profitOre });
+        expect((await repos.bets.listing(1))[0]).toMatchObject({ stakeOre: 100_000_000, profitOre });
     });
 
     it("settles a fixture's bets and result together, or not at all", async () => {
@@ -309,11 +266,11 @@ describe("bets", () => {
         const second = await repos.bets.place(bet({ selection: "away" }));
         if (!first || !second) throw new Error("the bets weren't placed");
         const settledAt = new Date();
-        // The second settlement breaks a check (a cash-out needs its offer), so the whole fixture must roll back.
+        // The second profit is too big for bigint, so the whole fixture must roll back.
         await expect(
             repos.bets.settleFixture("evt1", { status: "finished", homeGoals: 1, awayGoals: 0 }, [
                 { betId: first.id, settlement: { status: "won", profitOre: 10_000, settledAt } },
-                { betId: second.id, settlement: { status: "cashed_out", profitOre: 0, settledAt } },
+                { betId: second.id, settlement: { status: "lost", profitOre: 1e20, settledAt } },
             ]),
         ).rejects.toThrow();
         expect((await repos.bets.open()).map((open) => open.id).sort()).toEqual([first.id, second.id].sort());
@@ -340,14 +297,8 @@ describe("bets", () => {
         const lost = await repos.bets.place(bet({ selection: "home", stakeOre: 10_000 }));
         await repos.bets.place(bet({ selection: "draw", stakeOre: 5_000 }));
         await repos.bets.place(bet({ playerId: "friend", stakeOre: 20_000 }));
-        const cashed = await repos.bets.place(bet({ playerId: "friend", selection: "home", stakeOre: 5_000 }));
-        await repos.bets.settle(cashed?.id ?? "", {
-            status: "cashed_out",
-            profitOre: 9_000,
-            settledAt,
-            cashoutOfferOre: 14_000,
-            impliedCurrentOdds: 3.6,
-        });
+        const friendWon = await repos.bets.place(bet({ playerId: "friend", selection: "home", stakeOre: 5_000 }));
+        await repos.bets.settle(friendWon?.id ?? "", { status: "won", profitOre: 9_000, settledAt });
         await repos.bets.setClosing(won?.id ?? "", { fairOdds: 2.4, clv: 0.06, provisional: false });
         await repos.bets.setClosing(lost?.id ?? "", { fairOdds: 3, clv: -0.02, provisional: false });
         await repos.bets.settle(won?.id ?? "", { status: "won", profitOre: 23_100, settledAt });
@@ -449,18 +400,13 @@ describe("chats", () => {
     it("stores one session per chat and kind, replacing it on put", async () => {
         const at = new Date("2026-11-03T12:00:00Z");
         const later = new Date("2026-11-03T12:05:00Z");
-        expect(await repos.chats.get(200, "bet_draft")).toBeUndefined();
-        await repos.chats.put(200, "bet_draft", { step: "sport", draft: {} }, at);
-        await repos.chats.put(200, "bet_draft", { step: "match", draft: { sport: "football" } }, later);
-        await repos.chats.put(200, "cashout", { betId: "b1" }, at);
-        expect(await repos.chats.get(200, "bet_draft")).toEqual({
-            value: { step: "match", draft: { sport: "football" } },
-            updatedAt: later,
-        });
+        expect(await repos.chats.get(200, "join_request")).toBeUndefined();
+        await repos.chats.put(200, "join_request", { name: "Ann" }, at);
+        await repos.chats.put(200, "join_request", { name: "Anna" }, later);
+        expect(await repos.chats.get(200, "join_request")).toEqual({ value: { name: "Anna" }, updatedAt: later });
 
-        await repos.chats.remove(200, "bet_draft");
-        expect(await repos.chats.get(200, "bet_draft")).toBeUndefined();
-        expect(await repos.chats.get(200, "cashout")).toEqual({ value: { betId: "b1" }, updatedAt: at });
+        await repos.chats.remove(200, "join_request");
+        expect(await repos.chats.get(200, "join_request")).toBeUndefined();
     });
 
     it("keeps Telegram's large group chat ids exact", async () => {

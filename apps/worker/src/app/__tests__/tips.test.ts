@@ -6,15 +6,12 @@ import {
     createTipSender,
     formatPriceGone,
     formatTip,
-    tipKeyboard,
     tipRecipients,
     type PriceGone,
     type Tip,
 } from "../tips.ts";
 
 const tip: Tip = {
-    fixtureId: "f".repeat(32),
-    selection: "away",
     homeTeam: "Hull City",
     awayTeam: "Watford",
     kickoff: new Date("2026-11-07T15:00:00Z"),
@@ -50,33 +47,6 @@ describe("formatTip", () => {
     });
 });
 
-describe("tipKeyboard", () => {
-    it("offers one I-bet-this button per book, best first, with what the bet flow needs", () => {
-        expect(tipKeyboard(tip)).toEqual([
-            [{ text: "✅ I bet this at Unibet 3.40", data: `tb:${"f".repeat(32)}:away:unibet_se:3.40` }],
-            [{ text: "✅ I bet this at NordicBet 3.25", data: `tb:${"f".repeat(32)}:away:nordicbet:3.25` }],
-            [{ text: "✅ I bet this at Marathonbet 3.20", data: `tb:${"f".repeat(32)}:away:marathonbet:3.20` }],
-        ]);
-    });
-
-    it("leaves out a button whose data would pass Telegram's 64 bytes", () => {
-        const offer = { bookmaker: "a_bookmaker_with_a_long_key", offeredOdds: 3.4, netOdds: 3.4, edge: 0.0968 };
-        const long = { ...tip, offers: [offer] };
-        expect(tipKeyboard(long)).toEqual([]);
-    });
-
-    it("fills its three buttons from the books that fit", () => {
-        const long = { bookmaker: "a_bookmaker_with_a_long_key", offeredOdds: 3.5, netOdds: 3.5, edge: 0.129 };
-        const fourth = { bookmaker: "betsson", offeredOdds: 3.18, netOdds: 3.18, edge: 0.0258 };
-        const buttons = tipKeyboard({ ...tip, offers: [long, ...tip.offers, fourth] });
-        expect(buttons.map(([button]) => button?.text)).toEqual([
-            "✅ I bet this at Unibet 3.40",
-            "✅ I bet this at NordicBet 3.25",
-            "✅ I bet this at Marathonbet 3.20",
-        ]);
-    });
-});
-
 describe("createTipSender", () => {
     it("sends everyone the same tip, except people who paused tips", async () => {
         const send = vi.fn((_chatId: number, _reply: Reply) => Promise.resolve());
@@ -95,7 +65,6 @@ describe("createTipSender", () => {
         await sendTip({ ...tip, offers: [] });
         expect(send.mock.calls.map(([chatId]) => chatId)).toEqual([1, 2]);
         expect(send.mock.calls[0]?.[1]).toBe(send.mock.calls[1]?.[1]);
-        expect(send.mock.calls[0]?.[1].keyboard).toHaveLength(3);
     });
 
     it("still sends to the others when one message fails", async () => {

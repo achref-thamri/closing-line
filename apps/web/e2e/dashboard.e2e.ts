@@ -11,12 +11,12 @@ test("shows the leaderboard, the bankroll chart and the latest bets", async ({ p
     await expect(page.getByTestId("clv-chart").locator("svg").first()).toBeVisible();
 
     const cards = page.getByTestId("player-card");
-    await expect(cards).toHaveCount(3);
+    await expect(cards).toHaveCount(2);
     await expect(cards.first()).toContainText("#1");
     await expect(page.getByRole("region", { name: "Leaderboard" })).toContainText("Value scanner");
 
     await expect(page.getByTestId("bankroll-chart").locator("svg").first()).toBeVisible();
-    await expect(page.getByTestId("bankroll-chart").locator(".recharts-line")).toHaveCount(3);
+    await expect(page.getByTestId("bankroll-chart").locator(".recharts-line")).toHaveCount(2);
 
     const rows = page.getByTestId("bet-row");
     await expect(rows).toHaveCount(50);

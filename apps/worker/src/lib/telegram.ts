@@ -4,7 +4,7 @@ import type { Logger } from "./logger.ts";
 
 /** A message to the owner: alerts, failed jobs, settlements. */
 export type Notify = (message: string) => Promise<void>;
-/** A plain-text message to any chat: tips, reminders, the weekly report. */
+/** A plain-text message to any chat: tips, alerts, the weekly report. */
 export type SendText = (chatId: number, text: string) => Promise<void>;
 
 /**

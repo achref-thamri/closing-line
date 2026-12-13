@@ -23,10 +23,7 @@ const timestamps = {
 export const playerKind = pgEnum("player_kind", ["bettor", "scanner", "benchmark"]);
 export const fixtureStatus = pgEnum("fixture_status", ["scheduled", "finished", "void"]);
 export const snapshotKind = pgEnum("snapshot_kind", ["poll", "on_demand", "closing"]);
-export const betStatus = pgEnum("bet_status", ["open", "won", "lost", "void", "cashed_out"]);
-export const sport = pgEnum("sport", ["football", "counter_strike"]);
-/** Why a bettor took a bet, chosen in Telegram. */
-export const betTag = pgEnum("bet_tag", ["lineup", "skewed_price", "game_read", "slow_live_price", "value_tip"]);
+export const betStatus = pgEnum("bet_status", ["open", "won", "lost", "void"]);
 export const runStatus = pgEnum("run_status", ["running", "succeeded", "skipped", "failed"]);
 /** What the scanner did with a match at a poll: bet, or pass and why. */
 export const decisionOutcome = pgEnum("decision_outcome", ["bet", "pass"]);
@@ -40,8 +37,8 @@ export const decisionReason = pgEnum("decision_reason", [
     "too_early",
     "too_late",
 ]);
-/** What a Telegram chat is in the middle of: entering a bet, waiting to be let in, or giving a cash-out amount. */
-export const chatSessionKind = pgEnum("chat_session_kind", ["bet_draft", "join_request", "cashout"]);
+/** What a Telegram chat is waiting for: the owner to let it in. */
+export const chatSessionKind = pgEnum("chat_session_kind", ["join_request"]);
 
 /** Everyone with a virtual bankroll: bettors, the scanner and the benchmark. */
 export const players = pgTable(
@@ -114,36 +111,21 @@ export const bets = pgTable(
         playerId: text("player_id")
             .notNull()
             .references(() => players.id),
-        /** Null for bets on events we do not track (player props in other leagues). */
-        fixtureId: text("fixture_id").references(() => fixtures.id),
-        sport: sport().notNull().default("football"),
-        /** The match as the bettor typed it, e.g. "Aurora – Team Liquid", when no fixture matches. */
-        eventName: text("event_name"),
+        fixtureId: text("fixture_id")
+            .notNull()
+            .references(() => fixtures.id),
         market: text().notNull(),
         selection: text().notNull(),
-        /** Player props: the player and the line, e.g. "Jobe Bellingham" and 1.5 shots on target. */
-        playerName: text("player_name"),
-        line: doublePrecision(),
         stakeOre: bigint("stake_ore", { mode: "number" }).notNull(),
         lockedOdds: doublePrecision("locked_odds").notNull(),
         bookmaker: text().notNull(),
         sharpFairOddsAtBet: doublePrecision("sharp_fair_odds_at_bet"),
         edgeAtBet: doublePrecision("edge_at_bet"),
-        selfReported: boolean("self_reported").notNull().default(false),
-        tag: betTag(),
-        /** When the bettor logged the bet. */
-        receivedAt: timestamp("received_at", { withTimezone: true }),
-        /** The latest cash-out offer seen; for a cashed-out bet, what it paid. */
-        cashoutOfferOre: bigint("cashout_offer_ore", { mode: "number" }),
-        /** The bookmaker's price implied by the cash-out offer: the props version of closing odds. */
-        impliedCurrentOdds: doublePrecision("implied_current_odds"),
-        /** For a cashed-out bet: how the selection itself ended, to compare cashing out with holding. */
-        heldStatus: betStatus("held_status"),
         status: betStatus().notNull().default("open"),
         closingFairOdds: doublePrecision("closing_fair_odds"),
         /** True when a better closing source may still replace the value (ADR 0006). */
         closingProvisional: boolean("closing_provisional"),
-        /** Closing line value from the closing price; a cash-out's price move comes from `impliedCurrentOdds`. */
+        /** Closing line value from the closing price. */
         clv: doublePrecision(),
         /** A scanner tip: when a later poll found no bookmaker paying the fair price any more. */
         priceGoneAt: timestamp("price_gone_at", { withTimezone: true }),
@@ -152,21 +134,13 @@ export const bets = pgTable(
         settledAt: timestamp("settled_at", { withTimezone: true }),
     },
     (table) => [
-        uniqueIndex("bets_one_per_selection")
-            .on(table.playerId, table.fixtureId, table.market, table.selection)
-            .where(sql`not ${table.selfReported}`),
+        uniqueIndex("bets_one_per_selection").on(table.playerId, table.fixtureId, table.market, table.selection),
         index("bets_open_idx")
             .on(table.fixtureId)
             .where(sql`${table.status} = 'open'`),
         check("bets_stake_positive", sql`${table.stakeOre} > 0`),
         check("bets_odds_above_one", sql`${table.lockedOdds} > 1`),
         check("bets_settled_consistently", sql`(${table.status} = 'open') = (${table.settledAt} is null)`),
-        check("bets_has_event", sql`${table.fixtureId} is not null or ${table.eventName} is not null`),
-        check(
-            "bets_cashout_has_offer",
-            // Compared as text: a new enum value cannot be used in the migration that adds it.
-            sql`${table.status}::text <> 'cashed_out' or ${table.cashoutOfferOre} is not null`,
-        ),
         check("bets_h2h_selection", sql`${table.market} <> 'h2h' or ${table.selection} in ('home', 'draw', 'away')`),
     ],
 );

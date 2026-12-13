@@ -1,15 +1,10 @@
-import { Bot, InlineKeyboard, type Context } from "grammy";
+import { Bot, InlineKeyboard } from "grammy";
 import type { Update, BotFullInfo } from "grammy/types";
-import type { BetFlow } from "../../app/betFlow.ts";
 import type { Bettors } from "../../app/bettors.ts";
 import type { ButtonHandler, Messenger, Reply } from "../../app/chat.ts";
-import type { SettleFlow } from "../../app/settleFlow.ts";
 import type { Logger } from "../../lib/logger.ts";
 
 export const COMMANDS = [
-    { command: "log", description: "Log a bet you just placed" },
-    { command: "open", description: "Settle your open bets" },
-    { command: "undo", description: "Delete the last bet you logged" },
     { command: "tips", description: "Turn value tips on or off" },
     { command: "start", description: "Join or show the help" },
 ];
@@ -21,14 +16,10 @@ function replyOptions(reply: Reply): { reply_markup?: InlineKeyboard } {
     return { reply_markup: InlineKeyboard.from(rows) };
 }
 
-/** The parts of each flow the bot calls. */
-export interface BotFlows {
-    bettors: Pick<Bettors, "isAllowed" | "start" | "tips"> & ButtonHandler;
-    bets: Pick<BetFlow, "bet" | "text" | "undo"> & ButtonHandler;
-    settle: Pick<SettleFlow, "open" | "amount"> & ButtonHandler;
-}
+/** The parts of the bettors flow the bot calls. */
+export type BotFlows = Pick<Bettors, "start" | "tips"> & ButtonHandler;
 
-/** The Telegram side of the bet flow and the API client for every message the worker sends. */
+/** The Telegram commands and the API client for every message the worker sends. */
 export type TelegramBot = ReturnType<typeof createTelegramBot>;
 
 /**
@@ -51,42 +42,14 @@ export function createTelegramBot(options: {
         },
     };
 
-    async function sendAll(ctx: Context, replies: Reply[]): Promise<void> {
-        for (const reply of replies) {
-            await ctx.reply(reply.text, replyOptions(reply));
-        }
-    }
-
-    /** Routes commands, typed text and button taps to the flows. */
-    function attach(flows: BotFlows): void {
-        const { bettors, bets, settle } = flows;
-        const buttons: ButtonHandler[] = [bettors, settle, bets];
-
+    /** Routes commands and button taps to the bettors flow. */
+    function attach(bettors: BotFlows): void {
         bot.command("start", async (ctx) => {
             await ctx.reply((await bettors.start(ctx.chat.id, ctx.from?.first_name ?? "Someone")).text);
         });
 
-        // /log is the name in the menu; /bet stays for anyone who learned it first.
-        bot.command(["log", "bet"], async (ctx) => {
-            await sendAll(ctx, [await bets.bet(ctx.chat.id)]);
-        });
-
-        bot.command("undo", async (ctx) => {
-            await sendAll(ctx, [await bets.undo(ctx.chat.id)]);
-        });
-
         bot.command("tips", async (ctx) => {
             await ctx.reply((await bettors.tips(ctx.chat.id, ctx.from?.first_name ?? "Someone", ctx.match)).text);
-        });
-
-        bot.command("open", async (ctx) => {
-            if (await bettors.isAllowed(ctx.chat.id)) await sendAll(ctx, await settle.open(ctx.chat.id));
-        });
-
-        bot.on(["message:photo", "message:document"], async (ctx) => {
-            if (await bettors.isAllowed(ctx.chat.id)) {
-                await ctx.reply("Screenshots are not read. Send /log and answer the questions instead.");
-            }
         });
 
         bot.on("callback_query:data", async (ctx) => {
@@ -97,22 +60,12 @@ export function createTelegramBot(options: {
             }
             const data = ctx.callbackQuery.data;
             try {
-                const handler = buttons.find((each) => each.owns(data));
-                const reply = handler ? await handler.tap(chatId, data) : { text: "Unknown button." };
-                if (reply.newMessage) {
-                    await sendAll(ctx, [reply]);
-                } else {
-                    await ctx.editMessageText(reply.text, replyOptions(reply));
-                }
+                const reply = bettors.owns(data) ? await bettors.tap(chatId, data) : { text: "Unknown button." };
+                await ctx.editMessageText(reply.text, replyOptions(reply));
             } finally {
                 // Even when the flow or Telegram fails, or the button keeps spinning on the bettor's phone.
                 await ctx.answerCallbackQuery();
             }
-        });
-
-        bot.on("message:text", async (ctx) => {
-            const amount = await settle.amount(ctx.chat.id, ctx.message.text);
-            await sendAll(ctx, amount ? [amount] : await bets.text(ctx.chat.id, ctx.message.text));
         });
 
         bot.catch((error) => {

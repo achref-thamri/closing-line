@@ -1,7 +1,6 @@
 import type { Config } from "@closing-line/config";
 import {
     calibration,
-    cashoutGainOre,
     closingLineValue,
     followerFill,
     minimumOdds,
@@ -10,25 +9,20 @@ import {
     isOutcome,
     OUTCOMES,
     outcomeOf,
-    priceMove,
     statsBy,
     statsFromTotals,
     tipLifetime,
     totalsOf,
     type LaterPrice,
     type MatchForecast,
-    type PlayerStats,
     WEEK_MS,
 } from "@closing-line/core";
 import type { Bet, DecisionReason, DecisionWithResult, Repositories } from "@closing-line/db";
 import { kroner, percent, signedKroner, signedPercent } from "./format.ts";
-import { TAGS } from "./tags.ts";
 import { SCANNER } from "./players.ts";
 
 /** Settled bets per reason before comparing reasons is worth a lesson. */
 const LESSON_MIN_BETS = 5;
-
-const TAG_LABELS: ReadonlyMap<string, string> = new Map(Object.values(TAGS).map(({ tag, label }) => [tag, label]));
 
 export interface WeeklyReportDeps {
     repos: Pick<Repositories, "players" | "bets" | "apiUsage" | "decisions">;
@@ -36,7 +30,7 @@ export interface WeeklyReportDeps {
     now: () => Date;
 }
 
-/** One message: every player's week and all-time results, bettors' breakdowns, a lesson, and the credit balance. */
+/** One message: the scanner's and the benchmark's week and all-time results, the tips, and the credit balance. */
 export async function weeklyReport(deps: WeeklyReportDeps): Promise<string> {
     const now = deps.now();
     const weekStart = new Date(now.getTime() - WEEK_MS);
@@ -47,9 +41,8 @@ export async function weeklyReport(deps: WeeklyReportDeps): Promise<string> {
     const allTotals = await deps.repos.bets.totals();
     const weekTotals = await deps.repos.bets.totals({ settledSince: weekStart });
     const none = totalsOf([]);
-    const lessons: string[] = [];
 
-    for (const player of await deps.repos.players.list()) {
+    for (const player of (await deps.repos.players.list()).filter((each) => each.kind !== "bettor")) {
         const week = statsFromTotals(weekTotals.get(player.id) ?? none);
         const all = statsFromTotals(allTotals.get(player.id) ?? none);
         mostSettled = Math.max(mostSettled, all.settled);
@@ -60,11 +53,6 @@ export async function weeklyReport(deps: WeeklyReportDeps): Promise<string> {
             `All time: ${all.settled} settled (${all.won} won), ROI ${signedPercent(all.roi)}, CLV ${signedPercent(all.averageClv)}, ` +
                 `bankroll ${kroner(player.startingBankrollOre + all.profitOre, 0)}, ${all.open} open`,
         );
-        if (player.kind === "bettor") {
-            const breakdown = bettorBreakdown(player.name, await deps.repos.bets.forPlayer(player.id));
-            lines.push(...breakdown.lines);
-            lessons.push(...breakdown.lessons);
-        }
     }
 
     lines.push(...tipsSection(await deps.repos.bets.withLaterPrices(SCANNER, weekStart), deps.config.scanner));
@@ -77,9 +65,6 @@ export async function weeklyReport(deps: WeeklyReportDeps): Promise<string> {
             leagueNames,
         ),
     );
-
-    // A lesson only when the bettor's own numbers support one.
-    if (lessons[0]) lines.push("", "📚 Lesson of the week", lessons[0]);
 
     const usage = await deps.repos.apiUsage.latest("odds-api");
     if (usage) lines.push("", `Odds API: ${usage.used} credits used this month, ${usage.remaining} left.`);
@@ -300,76 +285,14 @@ export function allTimeSection(
         if (hours < 12) return "2–12 h";
         return hours < 72 ? "12–72 h" : "3 days or more";
     });
-    const matchOf = (bet: Bet) => bet.fixtureId ?? bet.id;
     const outcomesBacked = new Map<string, Set<string>>();
     for (const bet of scannerBets) {
-        outcomesBacked.set(matchOf(bet), (outcomesBacked.get(matchOf(bet)) ?? new Set()).add(bet.selection));
+        outcomesBacked.set(bet.fixtureId, (outcomesBacked.get(bet.fixtureId) ?? new Set()).add(bet.selection));
     }
     groups("Scanner by outcomes backed per match:", (bet) =>
-        (outcomesBacked.get(matchOf(bet))?.size ?? 1) > 1 ? "two or more" : "one",
+        (outcomesBacked.get(bet.fixtureId)?.size ?? 1) > 1 ? "two or more" : "one",
     );
     return lines;
-}
-
-/** A bettor's results by reason and their cash-outs, plus the lessons their numbers support. */
-export function bettorBreakdown(name: string, bets: readonly Bet[]): { lines: string[]; lessons: string[] } {
-    const lines: string[] = [];
-    const lessons: string[] = [];
-    if (bets.length === 0) return { lines, lessons };
-
-    const byTag = statsBy(bets, (bet) => bet.tag);
-    if (byTag.size > 0) lines.push(`By reason: ${groupText(byTag, (tag) => TAG_LABELS.get(tag) ?? tag)}`);
-
-    const cashed = bets.filter((bet) => bet.status === "cashed_out");
-    if (cashed.length > 0) {
-        const moves = cashed.flatMap((bet) =>
-            bet.impliedCurrentOdds === null ? [] : [priceMove(bet.lockedOdds, bet.impliedCurrentOdds)],
-        );
-        const answered = cashed.flatMap((bet) =>
-            bet.heldStatus === null || bet.heldStatus === "open" || bet.heldStatus === "cashed_out"
-                ? []
-                : [{ bet, held: bet.heldStatus }],
-        );
-        const gain = answered.reduce(
-            (total, { bet, held }) =>
-                total + cashoutGainOre({ ...bet, cashoutOfferOre: bet.cashoutOfferOre ?? 0 }, held),
-            0,
-        );
-        const move = moves.length > 0 ? `, price moved ${signedPercent(average(moves))} on average` : "";
-        const versus = answered.length > 0 ? `; against holding: ${signedKroner(gain, 0)} over ${answered.length}` : "";
-        lines.push(`Cash-outs: ${cashed.length}${move}${versus}`);
-        if (answered.length >= 3) {
-            lessons.push(
-                gain >= 0
-                    ? `${name}'s cash-outs paid ${kroner(gain, 0)} more than holding over ${answered.length} bets: so far cashing out has protected money.`
-                    : `${name}'s cash-outs cost ${kroner(-gain, 0)} compared with holding over ${answered.length} bets: the bets kept going their way after the cash-out.`,
-            );
-        }
-    }
-
-    const ranked = [...byTag]
-        .filter(([, stats]) => stats.settled >= LESSON_MIN_BETS)
-        .sort((a, b) => (b[1].roi ?? 0) - (a[1].roi ?? 0));
-    const [best, worst] = [ranked[0], ranked.at(-1)];
-    if (ranked.length >= 2 && best && worst) {
-        const label = (tag: string) => TAG_LABELS.get(tag) ?? tag;
-        lessons.unshift(
-            `${name}'s ${label(best[0])} bets return ${signedPercent(best[1].roi)} over ${best[1].settled}, ` +
-                `${label(worst[0])} bets ${signedPercent(worst[1].roi)} over ${worst[1].settled}. ` +
-                "Lean towards what works, but small samples can still be luck.",
-        );
-    }
-    return { lines, lessons };
-}
-
-function groupText(groups: Map<string, PlayerStats>, label: (key: string) => string): string {
-    return [...groups]
-        .map(([key, stats]) => `${label(key)} ${stats.settled} settled, ROI ${signedPercent(stats.roi)}`)
-        .join(" · ");
-}
-
-function average(values: number[]): number {
-    return values.reduce((total, value) => total + value, 0) / values.length;
 }
 
 function dateText(date: Date, timeZone: string): string {

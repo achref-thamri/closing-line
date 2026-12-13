@@ -50,7 +50,7 @@ function schedule(): void {
                         return;
                     }
                     writeFileSync(config.heartbeatPath, new Date().toISOString());
-                    // No ping while Telegram polling is down: nobody can log bets, so healthchecks.io should raise
+                    // No ping while Telegram polling is down: nobody can use the commands, so healthchecks.io should raise
                     // its missing-ping alert even though the scheduler or database may still run.
                     if (polling.isUp()) ping?.(new Date());
                     backupCheck?.(new Date());

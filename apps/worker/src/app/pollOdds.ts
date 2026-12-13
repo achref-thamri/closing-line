@@ -88,7 +88,7 @@ export async function pollOdds(deps: PollOddsDeps, league: string, priority: Cre
     const decisions: NewDecision[] = [];
     // Tips from earlier polls; read before this poll bets, so a new tip is not checked against its own prices.
     const tipped = (await deps.repos.bets.open(events.map((event) => event.id))).filter(
-        (bet) => bet.playerId === SCANNER && bet.market === "h2h" && bet.priceGoneAt === null,
+        (bet) => bet.playerId === SCANNER && bet.priceGoneAt === null,
     );
 
     // Stored in finally: if a later match throws, the bets already placed still have their decision rows.
@@ -200,8 +200,6 @@ async function scannerBets(
         placed++;
         bankroll.availableOre -= bet.stakeOre;
         const tip: Tip = {
-            fixtureId: event.id,
-            selection: value.selection,
             homeTeam: event.homeTeam,
             awayTeam: event.awayTeam,
             kickoff: event.kickoff,
@@ -278,8 +276,7 @@ async function favouriteBet(deps: PollOddsDeps, event: EventOdds, fair: Record<O
 
 /** Closing value from Pinnacle's price in the last poll before kickoff (ADR 0006); a later poll overwrites it. */
 async function recordClosing(deps: PollOddsDeps, event: EventOdds, fair: Record<Outcome, number>): Promise<number> {
-    // Only match-result bets have a Pinnacle price to close against; props on the fixture do not.
-    const open = (await deps.repos.bets.open([event.id])).filter((bet) => bet.market === "h2h");
+    const open = await deps.repos.bets.open([event.id]);
     for (const bet of open) {
         const fairOdds = 1 / fair[toOutcome(bet.selection)];
         await deps.repos.bets.setClosing(bet.id, {

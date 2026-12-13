@@ -36,18 +36,15 @@ function random(seed: number): () => number {
     };
 }
 
-const DEMO_TAGS = ["lineup", "skewed_price", "game_read"] as const;
-
 /**
- * Fills an empty database with ten weeks of made-up Premier League bets for every player, for the demo dashboard.
- * The scanner and the demo bettor get a small edge; the favourite none.
+ * Fills an empty database with ten weeks of made-up Premier League bets for the scanner and the favourite, for the
+ * demo dashboard. The scanner gets a small edge; the favourite none.
  */
 export async function seedDemo(repos: Repositories, now: Date): Promise<void> {
     const next = random(42);
     await repos.players.ensure([
         { id: "scanner", name: "Value scanner", kind: "scanner", startingBankrollOre: 1_000_000 },
         { id: "favourite", name: "Always the favourite", kind: "benchmark", startingBankrollOre: 1_000_000 },
-        { id: "friend", name: "Friend (demo)", kind: "bettor", startingBankrollOre: 1_000_000 },
     ]);
 
     const firstSaturday = new Date(now.getTime() - WEEKS * 7 * DAY_MS);
@@ -83,7 +80,7 @@ export async function seedDemo(repos: Repositories, now: Date): Promise<void> {
             const bets: { playerId: string; selection: Outcome; edge: number; stakeOre: number }[] = [
                 { playerId: "favourite", selection: favourite, edge: -0.03, stakeOre: 10_000 },
             ];
-            // Value bettors pick realistic prices (a 25% chance or better), not longshots.
+            // The scanner picks realistic prices (a 25% chance or better), not longshots.
             const realistic = (["home", "draw", "away"] as const).filter((selection) => chances[selection] >= 0.25);
             const choose = () => realistic[Math.floor(next() * realistic.length)] ?? favourite;
             if (next() < 0.35)
@@ -92,13 +89,6 @@ export async function seedDemo(repos: Repositories, now: Date): Promise<void> {
                     selection: choose(),
                     edge: 0.03 + next() * 0.04,
                     stakeOre: 8_000 + Math.round(next() * 8) * 1_000,
-                });
-            if (next() < 0.45)
-                bets.push({
-                    playerId: "friend",
-                    selection: choose(),
-                    edge: -0.01 + next() * 0.05,
-                    stakeOre: 10_000 + Math.round(next() * 15) * 1_000,
                 });
 
             for (const demoBet of bets) {
@@ -113,13 +103,6 @@ export async function seedDemo(repos: Repositories, now: Date): Promise<void> {
                     lockedOdds,
                     bookmaker:
                         demoBet.playerId === "favourite" ? "pinnacle" : next() < 0.5 ? "unibet_se" : "leovegas_se",
-                    // The demo bettor's bets come from Telegram with a reason.
-                    ...(demoBet.playerId === "friend"
-                        ? {
-                              selfReported: true,
-                              tag: DEMO_TAGS[Math.floor(next() * DEMO_TAGS.length)] ?? "game_read",
-                          }
-                        : {}),
                     sharpFairOddsAtBet: fairOdds,
                     edgeAtBet: demoBet.edge,
                     // Placed on the morning of the match, like the live scanner.
