@@ -1,6 +1,6 @@
 # Architecture
 
-One worker process runs the jobs and the Telegram conversations. A Next.js dashboard reads the same Postgres database.
+One worker process runs the jobs and the Telegram commands. A Next.js dashboard reads the same Postgres database.
 
 ```mermaid
 flowchart TB
@@ -9,7 +9,7 @@ flowchart TB
     subgraph app["use cases"]
         direction LR
         a1[syncFixtures] ~~~ a2[pollOdds] ~~~ a3[settleBets] ~~~ a4[CreditGuard]
-        a5[Bettors] ~~~ a6[BetFlow] ~~~ a7[SettleFlow] ~~~ a8[tips] ~~~ a9[weeklyReport]
+        a5[Bettors] ~~~ a6[tips] ~~~ a7[weeklyReport]
     end
     app --> core["packages/core: pure<br/>devig · value · staking · settlement · credits · schedule"]
     app --> ports["ports<br/>OddsSource · ResultsSource"]
@@ -19,7 +19,7 @@ flowchart TB
 ```
 
 ```
-apps/worker/      jobs, Telegram flows, adapters, use cases, scheduler, entry point
+apps/worker/      jobs, Telegram commands, adapters, use cases, scheduler, entry point
 apps/web/         Next.js dashboard (server components read the database; demo data without one)
 apps/backtest/    replays the scanner on past seasons (command line)
 packages/core/    pure betting maths and rules, no I/O
@@ -54,9 +54,9 @@ August.
 
 ## Data
 
-The database refuses bad data: automated players get one bet per selection (a unique index), only open bets settle,
-money is whole øre, and check constraints cover the rest. Every scanner decision is stored,
-passes included ([ADR 0010](adr/0010-record-every-decision.md)), and a half-entered Telegram bet survives a restart
+The database refuses bad data: a player gets one bet per selection (a unique index), every bet is on a tracked
+fixture, only open bets settle, money is whole øre, and check constraints cover the rest. Every scanner decision is
+stored, passes included ([ADR 0010](adr/0010-record-every-decision.md)), and a join request survives a restart
 ([ADR 0009](adr/0009-chat-state-in-the-database.md)).
 
 ## Tests

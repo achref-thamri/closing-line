@@ -14,11 +14,6 @@ describe("reason", () => {
     it("explains the favourite's rule", () => {
         expect(reason(bet({}), { kind: "benchmark" })).toBe("⭐ Pinnacle favourite");
     });
-
-    it("keeps a bettor's own tag, and nothing when there is none", () => {
-        expect(reason(bet({ selfReported: true, tag: "lineup" }), { kind: "bettor" })).toBe("⚡ Lineup");
-        expect(reason(bet({ selfReported: true }), { kind: "bettor" })).toBe("");
-    });
 });
 
 describe("oldRule", () => {

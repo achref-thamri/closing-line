@@ -2,15 +2,10 @@ export const OUTCOMES = ["home", "draw", "away"] as const;
 export type Outcome = (typeof OUTCOMES)[number];
 
 /** Where a bet stands, as stored; the database enum has the same values. */
-export type BetStatus = "open" | "won" | "lost" | "void" | "cashed_out";
-
-/** A match-result bet on a tracked fixture settles from the final score; other bets the bettor settles with /open. */
-export function settlesFromScore(bet: { fixtureId: string | null; market: string }): boolean {
-    return bet.fixtureId !== null && bet.market === "h2h";
-}
+export type BetStatus = "open" | "won" | "lost" | "void";
 
 /** Profit of a bet that ran to the end. Money is in øre so totals add up exactly. */
-export function heldProfitOre(bet: { stakeOre: number; lockedOdds: number }, status: "won" | "lost" | "void"): number {
+function heldProfitOre(bet: { stakeOre: number; lockedOdds: number }, status: "won" | "lost" | "void"): number {
     if (status === "won") return Math.round(bet.stakeOre * (bet.lockedOdds - 1));
     if (status === "lost") return -bet.stakeOre;
     return 0;

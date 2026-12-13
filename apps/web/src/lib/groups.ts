@@ -7,11 +7,6 @@ export interface BetGroup {
     bets: BetWithFixture[];
 }
 
-/** When an open bet's match starts; a match we do not track only has the time the bet was logged. */
-export function startOf(bet: BetWithFixture): Date {
-    return bet.fixture?.kickoff ?? bet.receivedAt ?? bet.createdAt;
-}
-
 /**
  * Splits a page of bets (open ones already in kickoff order, then settled ones) into headed groups: one per
  * kickoff day for open bets, so what plays today stands out, and one for everything settled. Open bets on a day
@@ -32,7 +27,7 @@ export function groupBets(bets: readonly BetWithFixture[], now: Date, timeZone =
 
     const groups: BetGroup[] = [];
     for (const bet of bets) {
-        const name = bet.status === "open" ? label(startOf(bet)) : "Settled";
+        const name = bet.status === "open" ? label(bet.fixture.kickoff) : "Settled";
         const last = groups.at(-1);
         if (last?.label === name) last.bets.push(bet);
         else groups.push({ label: name, bets: [bet] });

@@ -5,7 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { ensurePlayers, FAVOURITE, SCANNER } from "../players.ts";
 import type { Bet, DecisionWithResult } from "@closing-line/db";
 import { testBet } from "@closing-line/db/testing";
-import { allTimeSection, bettorBreakdown, decisionsSection, tipsSection, weeklyReport } from "../weeklyReport.ts";
+import { allTimeSection, decisionsSection, tipsSection, weeklyReport } from "../weeklyReport.ts";
 
 const config = parseConfig({
     ODDS_API_KEY: "k",
@@ -84,120 +84,17 @@ describe("weeklyReport", () => {
         );
     });
 
-    it("adds each bettor's breakdown, and a lesson from the numbers once there are some", async () => {
+    it("leaves out bettors, who have no bets", async () => {
         await repos.players.ensure([
             { id: "tg_2", name: "Sam", kind: "bettor", startingBankrollOre: 6_000_000, telegramChatId: "2" },
         ]);
-        for (const [tag, status] of [
-            ...Array.from({ length: 5 }, () => ["lineup", "won"] as const),
-            ...Array.from({ length: 5 }, () => ["game_read", "lost"] as const),
-        ]) {
-            const bet = await repos.bets.place({
-                playerId: "tg_2",
-                eventName: "A – B",
-                market: "player_shots_on_target",
-                selection: "over",
-                stakeOre: 100_000,
-                lockedOdds: 3,
-                bookmaker: "nordicbet",
-                selfReported: true,
-                tag,
-            });
-            if (!bet) throw new Error("the bet wasn't placed");
-            await repos.bets.settle(bet.id, {
-                status,
-                profitOre: status === "won" ? 200_000 : -100_000,
-                settledAt: now,
-            });
-        }
-        const report = await weeklyReport({ repos, config, now: () => now });
-        expect(report).toContain("Sam\nThis week: 10 settled, +5,000 kr");
-        expect(report).toContain("By reason: ⚡ Lineup 5 settled, ROI +200.0% · 🧠 Game read 5 settled, ROI −100.0%");
-        expect(report).toContain("📚 Lesson of the week\nSam's ⚡ Lineup bets return +200.0% over 5");
+        expect(await weeklyReport({ repos, config, now: () => now })).not.toContain("Sam");
     });
 
     it("works before the first bet", async () => {
         const report = await weeklyReport({ repos, config, now: () => now });
         expect(report).toContain("All time: 0 settled (0 won), ROI –, CLV –, bankroll 10,000 kr, 0 open");
         expect(report).not.toContain("Odds API");
-    });
-});
-
-describe("bettorBreakdown", () => {
-    let n = 0;
-    // A settled shots-on-target bet a bettor logged by hand.
-    function bet(overrides: Partial<Bet>): Bet {
-        n++;
-        return testBet({
-            id: String(n),
-            playerId: "tg_1",
-            fixtureId: null,
-            eventName: "A – B",
-            market: "player_shots_on_target",
-            selection: "over",
-            playerName: "P",
-            line: 0.5,
-            stakeOre: 100_000,
-            lockedOdds: 3,
-            bookmaker: "nordicbet",
-            sharpFairOddsAtBet: null,
-            edgeAtBet: null,
-            selfReported: true,
-            tag: "lineup",
-            status: "won",
-            profitOre: 200_000,
-            createdAt: now,
-            settledAt: now,
-            ...overrides,
-        });
-    }
-    const times = (count: number, overrides: Partial<Bet>) => Array.from({ length: count }, () => bet(overrides));
-
-    it("is empty without bets", () => {
-        expect(bettorBreakdown("Sam", [])).toEqual({ lines: [], lessons: [] });
-    });
-
-    it("leaves out sections with nothing to show", () => {
-        const { lines, lessons } = bettorBreakdown("Sam", [
-            bet({ tag: null }),
-            bet({ tag: null, status: "cashed_out", cashoutOfferOre: 120_000, profitOre: 20_000 }),
-        ]);
-        expect(lines).toEqual(["Cash-outs: 1"]);
-        expect(lessons).toEqual([]);
-    });
-
-    it("breaks results down by reason, and compares reasons", () => {
-        const bets = [
-            ...times(5, { tag: "lineup" }),
-            ...times(5, { tag: "game_read", status: "lost", profitOre: -100_000 }),
-            bet({ tag: "game_read", profitOre: 200_000 }),
-        ];
-        const { lines, lessons } = bettorBreakdown("Sam", bets);
-        expect(lines).toEqual(["By reason: ⚡ Lineup 5 settled, ROI +200.0% · 🧠 Game read 6 settled, ROI −50.0%"]);
-        expect(lessons).toEqual([
-            "Sam's ⚡ Lineup bets return +200.0% over 5, 🧠 Game read bets −50.0% over 6. Lean towards what works, but small samples can still be luck.",
-        ]);
-    });
-
-    it("shows what cash-outs did against holding, with a lesson once there are three", () => {
-        // Locked at 3, the cash-out implies 2: a 50% move.
-        const cashed = {
-            status: "cashed_out" as const,
-            cashoutOfferOre: 150_000,
-            profitOre: 50_000,
-            impliedCurrentOdds: 2,
-        };
-        const { lines, lessons } = bettorBreakdown("Sam", [
-            ...times(3, { ...cashed, heldStatus: "won" }),
-            bet({ ...cashed, heldStatus: null, impliedCurrentOdds: null }),
-        ]);
-        // Each held bet would have paid +2,000 kr; each cash-out paid +500 kr.
-        expect(lines).toContain("Cash-outs: 4, price moved +50.0% on average; against holding: −4,500 kr over 3");
-        expect(lessons).toEqual([
-            "Sam's cash-outs cost 4,500 kr compared with holding over 3 bets: the bets kept going their way after the cash-out.",
-        ]);
-        const lostAnyway = bettorBreakdown("Sam", times(3, { ...cashed, heldStatus: "lost" }));
-        expect(lostAnyway.lessons[0]).toMatch(/^Sam's cash-outs paid 4,500 kr more than holding over 3 bets/);
     });
 });
 

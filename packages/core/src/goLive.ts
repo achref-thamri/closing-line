@@ -40,7 +40,7 @@ export interface GoLiveItem {
 }
 
 export interface GoLiveCheck {
-    /** Won, lost and cashed-out bets; void ones don't count. */
+    /** Won and lost bets; void ones don't count. */
     settled: number;
     firstBetAt: Date | undefined;
     clv: MeanWithRange | undefined;
@@ -64,7 +64,7 @@ export function goLiveCheck(input: {
     now: Date;
 }): GoLiveCheck {
     const decided = input.bets
-        .filter((bet) => bet.status === "won" || bet.status === "lost" || bet.status === "cashed_out")
+        .filter((bet) => bet.status === "won" || bet.status === "lost")
         .toSorted((a, b) => (a.settledAt?.getTime() ?? 0) - (b.settledAt?.getTime() ?? 0));
     const staked = decided.reduce((sum, bet) => sum + bet.stakeOre, 0);
     const profit = decided.reduce((sum, bet) => sum + (bet.profitOre ?? 0), 0);

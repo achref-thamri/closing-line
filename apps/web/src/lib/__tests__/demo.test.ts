@@ -10,11 +10,10 @@ describe("seedDemo", () => {
         await seedDemo(repos, new Date("2026-11-01T12:00:00Z"));
 
         const players = await repos.players.list();
-        expect(players.map((player) => player.id)).toEqual(["favourite", "friend", "scanner"]);
+        expect(players.map((player) => player.id)).toEqual(["favourite", "scanner"]);
         const clv = async (id: string) => playerStats(await repos.bets.forPlayer(id)).averageClv ?? 0;
-        // The scanner and the demo bettor beat the closing line on average; backing the favourite does not.
+        // The scanner beats the closing line on average; backing the favourite does not.
         expect(await clv("scanner")).toBeGreaterThan(0);
-        expect(await clv("friend")).toBeGreaterThan(0);
         expect(await clv("favourite")).toBeLessThan(0);
         // Matches still to come keep their bets open; everything before now is settled.
         const favourite = playerStats(await repos.bets.forPlayer("favourite"));

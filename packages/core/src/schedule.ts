@@ -1,6 +1,6 @@
 import { MINUTE_MS } from "./time.ts";
 
-export type JobKind = "sync" | "morning_poll" | "prekickoff_poll" | "settle" | "weekly_report" | "remind";
+export type JobKind = "sync" | "morning_poll" | "prekickoff_poll" | "settle" | "weekly_report";
 
 export interface PlannedJob {
     /** Unique per run: a job with a key that already ran is never due again. */
@@ -39,7 +39,6 @@ const PREKICKOFF_OPENS_MIN = 15;
 const PREKICKOFF_CLOSES_MIN = 2;
 const SETTLE_FROM_MINUTE = 15;
 const REPORT_HOUR = 8;
-const REMIND_HOUR = 10;
 
 /**
  * The jobs due at `now`, each once inside its window. A window missed while the worker was down is skipped, never
@@ -57,7 +56,6 @@ export function dueJobs(input: PlanInput): PlannedJob[] {
 
     if (local.weekday === 1 && local.hour >= REPORT_HOUR)
         jobs.push({ key: `weekly:${local.date}`, kind: "weekly_report" });
-    if (local.hour >= REMIND_HOUR) jobs.push({ key: `remind:${local.date}`, kind: "remind" });
 
     if (local.hour >= MORNING_HOURS[0] && local.hour < MORNING_HOURS[1]) {
         for (const league of input.leagues) {

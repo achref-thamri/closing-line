@@ -2,18 +2,15 @@
 
 [![CI](https://github.com/achref-thamri/closing-line/actions/workflows/ci.yml/badge.svg)](https://github.com/achref-thamri/closing-line/actions/workflows/ci.yml)
 
-Can a program, or a good bettor, beat the bookmakers? Closing Line tests that on European football.
+Can a program beat the bookmakers? Closing Line tests that on European football.
 It finds bookmakers paying more than a bet is worth, sends those as tips on Telegram, and measures every player the
 same way. Real money comes only after a long track record.
 
 ![Dashboard with demo data: leaderboard, bankroll chart and latest bets](docs/images/dashboard-demo.png)
 
-<p>
-  <img src="docs/images/telegram-tip.png" width="380" alt="A value tip in Telegram with an I bet this button per bookmaker">
-  <img src="docs/images/telegram-log.png" width="300" alt="Logging a bet in Telegram with /log, one question at a time">
-</p>
+<img src="docs/images/telegram-tip.png" width="380" alt="A value tip in Telegram: the best bookmaker, the others, the fair price and the edge">
 
-_The dashboard, a tip and a logged bet, all on demo data._
+_The dashboard and a tip, both on demo data._
 
 ## The idea
 
@@ -42,7 +39,6 @@ beat a benchmark that just backs the favourite in every match.
 | ------------- | ------------------------------------------------------------------------------------------------- |
 | Value scanner | Prices far enough above the fair price for their odds, fair odds under 5; pauses after a bad week |
 | Favourite     | Pinnacle's favourite in every match, flat stake (the benchmark)                                   |
-| Bettors       | Their own real bets, logged on Telegram, from a tip or their own judgement                        |
 
 ## What happens each day
 
@@ -61,14 +57,12 @@ flowchart LR
 
 ## On Telegram
 
-| Command | What it does                                                      |
-| ------- | ----------------------------------------------------------------- |
-| `/log`  | Log a bet, one question at a time, with buttons for known answers |
-| `/open` | Settle an open bet, cash-outs included                            |
-| `/undo` | Delete your last bet while it is open                             |
+| Command  | What it does                                             |
+| -------- | -------------------------------------------------------- |
+| `/start` | Ask to get the tips; the owner taps Allow or Deny        |
+| `/tips`  | `/tips off` pauses the tips, `/tips on` brings them back |
 
-Tips come with an "I bet this" button per bookmaker that logs the bet. Telegram also gets a morning reminder of open
-bets and a Monday report with everyone's results.
+Everyone let in gets the same tips and the Monday report with the scanner's and the benchmark's results.
 
 ## Running it
 

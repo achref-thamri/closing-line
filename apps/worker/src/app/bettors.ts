@@ -5,10 +5,8 @@ import * as zod from "zod";
 import { hasAction, type ButtonHandler, type Messenger, type Reply } from "./chat.ts";
 
 const WELCOME =
-    "Send /log right after placing a bet. I ask for the match, market, pick, bookmaker, odds and stake one at a time, then you tap why you took it.\n\n" +
-    "When a bet is over, /open settles it (won, lost, void or cashed out). /undo deletes the last bet you logged.\n" +
-    "You also get value tips, the same ones the owner gets; /tips off pauses them.";
-export const WAITING = 'Still waiting for the owner to let you in. Send /log once you get "You\'re in!".';
+    "You get the value tips the scanner finds and the weekly report. /tips off pauses the tips, /tips on brings them back.";
+export const WAITING = 'Still waiting to be let in. You get a "You\'re in!" message when it is done.';
 
 const storedRequest = zod.object({ name: zod.string() });
 
@@ -20,7 +18,7 @@ export interface BettorsDeps {
 }
 
 /**
- * Who may use the Telegram account and their own settings. The owner always may; anyone else sends `/start` and waits
+ * Who gets the tips and their own settings. The owner always may; anyone else sends `/start` and waits
  * for the owner's Allow button. Join requests are stored, so they survive a restart.
  */
 export class Bettors implements ButtonHandler {
@@ -55,7 +53,7 @@ export class Bettors implements ButtonHandler {
         if (await this.isWaiting(chatId)) return { text: WAITING };
         await this.deps.repos.chats.put(chatId, "join_request", { name }, this.now());
         await this.deps.messenger.send(this.ownerChatId, {
-            text: `${name} wants to log bets with Closing Line.`,
+            text: `${name} wants to get Closing Line tips.`,
             keyboard: [
                 [
                     { text: "✅ Allow", data: `ap:${chatId}` },
@@ -81,7 +79,7 @@ export class Bettors implements ButtonHandler {
         if (action !== "ap") return { text: `${name} was not let in.` };
         await this.ensure(requester, name);
         await this.deps.messenger.send(requester, { text: `You're in! ${WELCOME}` });
-        return { text: `${name} can now log bets.` };
+        return { text: `${name} now gets the tips.` };
     }
 
     /** `/tips on|off`: value tips for this person. */

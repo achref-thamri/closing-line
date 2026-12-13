@@ -88,7 +88,7 @@ closing line value (CLV) = odds taken / fair closing odds âˆ’ 1 = 3.10 / 2.88 âˆ
 
 Positive CLV means the bet was taken at a better price than the market's final, best-informed view. Whether the
 away side then wins is mostly luck. Over a few hundred bets, CLV says far more about skill than profit does, which
-is why every player here (the scanner, the bettors and the "always the favourite" benchmark) is judged by it first
+is why both players here (the scanner and the "always the favourite" benchmark) are judged by it first
 ([ADR 0006](adr/0006-closing-line-from-our-own-snapshot.md)).
 
 ## 6. The benchmark
@@ -101,7 +101,5 @@ CLV and ROI over hundreds of bets has shown no skill, however good a lucky month
 
 - It does not predict matches. Its fair price is Pinnacle's, so it can only find bookmakers that are slow or
   generous, not mistakes the whole market makes.
-- Player props have no Pinnacle price in the free odds feed, so bettors' prop bets get no CLV except a rough price
-  move read from a cash-out.
 - Bookmakers often limit accounts that keep beating their prices. A paper record that works may not survive as real
   money at the same stakes.

@@ -1,7 +1,7 @@
-import { bookName, brokenScannerRule, pickText, type BrokenScannerRule } from "@closing-line/core";
+import { bookName, brokenScannerRule, sideName, toOutcome, type BrokenScannerRule } from "@closing-line/core";
 import type { BetWithFixture, Player } from "@closing-line/db";
 import { odds, percent, shortDate, signedKroner, kroner } from "../lib/format.ts";
-import { groupBets, startOf } from "../lib/groups.ts";
+import { groupBets } from "../lib/groups.ts";
 import { SCANNER_RULES, TIME_ZONE } from "../lib/rules.ts";
 import { playerColour } from "./players.ts";
 
@@ -10,41 +10,20 @@ const STATUS_STYLE: Record<BetWithFixture["status"], string> = {
     won: "text-emerald-600 dark:text-emerald-400",
     lost: "text-rose-600 dark:text-rose-400",
     void: "text-zinc-400",
-    cashed_out: "text-amber-600 dark:text-amber-400",
 };
 
-function pick(bet: BetWithFixture): string {
-    if (bet.market === "h2h" && bet.fixture) {
-        // The scanner's 1X2 bets: the team itself.
-        if (bet.selection === "home") return bet.fixture.homeTeam;
-        if (bet.selection === "away") return bet.fixture.awayTeam;
-        return "Draw";
-    }
-    return pickText(bet);
-}
-
-/** Why a bettor took the bet, as tagged in Telegram. */
-const REASONS: Record<NonNullable<BetWithFixture["tag"]>, string> = {
-    lineup: "⚡ Lineup",
-    skewed_price: "📈 Skewed price",
-    game_read: "🧠 Game read",
-    slow_live_price: "⏱ Slow live",
-    value_tip: "🔎 Value tip",
-};
-
-/** A bettor's tag; the automated players always bet for the same reason, so theirs follows from their kind. */
+/** The automated players always bet for the same reason, so it follows from their kind. */
 export function reason(bet: BetWithFixture, player: Pick<Player, "kind"> | undefined): string {
     if (player?.kind === "scanner") {
         return bet.edgeAtBet === null ? "" : `📊 ${percent(bet.edgeAtBet)} vs Pinnacle`;
     }
     if (player?.kind === "benchmark") return "⭐ Pinnacle favourite";
-    if (!bet.selfReported) return "";
-    return bet.tag ? REASONS[bet.tag] : "";
+    return "";
 }
 
 /** The rule today's scanner would stop a bet on, for scanner bets placed before that rule existed. */
 export function oldRule(bet: BetWithFixture, player: Pick<Player, "kind"> | undefined): BrokenScannerRule | undefined {
-    if (player?.kind !== "scanner" || bet.fixture === null) return undefined;
+    if (player?.kind !== "scanner") return undefined;
     return brokenScannerRule(bet, bet.fixture.kickoff, SCANNER_RULES);
 }
 
@@ -87,18 +66,13 @@ function OldRule({ rule }: { rule: BrokenScannerRule }) {
     );
 }
 
-function match(bet: BetWithFixture): string {
-    return bet.fixture ? `${bet.fixture.homeTeam} v ${bet.fixture.awayTeam}` : (bet.eventName ?? "");
-}
-
 /** Everything one bet shows, worked out once for both the desktop table and the phone list. */
 interface BetRow {
     id: string;
     player: string;
     colour: string | undefined;
-    /** Kickoff, or when the bet was logged for a match we don't track. */
+    /** Kickoff. */
     when: string;
-    logged: boolean;
     match: string;
     pick: string;
     book: string;
@@ -117,10 +91,9 @@ function betRow(bet: BetWithFixture, players: Map<string, Player>): BetRow {
         id: bet.id,
         player: player?.name ?? bet.playerId,
         colour: player ? playerColour(player) : undefined,
-        when: shortDate(startOf(bet), TIME_ZONE),
-        logged: bet.fixture === null,
-        match: match(bet),
-        pick: pick(bet),
+        when: shortDate(bet.fixture.kickoff, TIME_ZONE),
+        match: `${bet.fixture.homeTeam} v ${bet.fixture.awayTeam}`,
+        pick: sideName(bet.fixture, toOutcome(bet.selection)),
         book: bookName(bet.bookmaker),
         reason: reason(bet, player),
         oldRule: oldRule(bet, player),
@@ -201,15 +174,7 @@ export function BetsTable({
                             </tr>
                             {group.rows.map((row) => (
                                 <tr key={row.id} data-testid="bet-row">
-                                    <td className="px-3 py-2 whitespace-nowrap text-zinc-500">
-                                        {row.logged ? (
-                                            <span title="Match time unknown: when the bet was logged">
-                                                logged {row.when}
-                                            </span>
-                                        ) : (
-                                            row.when
-                                        )}
-                                    </td>
+                                    <td className="px-3 py-2 whitespace-nowrap text-zinc-500">{row.when}</td>
                                     <td className="px-3 py-2 whitespace-nowrap">
                                         <PlayerDot colour={row.colour} className="mr-2" />
                                         {row.player}
@@ -273,7 +238,7 @@ function BetList({ groups }: { groups: RowGroup[] }) {
                                         <PlayerDot colour={row.colour} className="mr-1" />
                                         {row.player}
                                     </span>
-                                    <span>{row.logged ? `logged ${row.when}` : row.when}</span>
+                                    <span>{row.when}</span>
                                     {row.clv && <span>CLV {row.clv}</span>}
                                     {row.reason && <span>{row.reason}</span>}
                                     {row.oldRule && <OldRule rule={row.oldRule} />}

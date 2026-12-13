@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fixtureNamed, matchFixture, normalizeTeam, sameTeam, teamsOf } from "../teams.ts";
+import { matchFixture, normalizeTeam, sameTeam } from "../teams.ts";
 
 import teamNames from "./team-names.json" with { type: "json" };
 
@@ -95,55 +95,5 @@ describe("matchFixture", () => {
                 HOURS_3,
             ),
         ).toBeUndefined();
-    });
-});
-
-describe("fixtureNamed", () => {
-    const fixtures = [
-        { id: "f1", homeTeam: "Bayern Munich", awayTeam: "Borussia Dortmund" },
-        { id: "f2", homeTeam: "Arsenal", awayTeam: "Chelsea" },
-        { id: "f3", homeTeam: "Chelsea", awayTeam: "Arsenal" },
-        { id: "f4", homeTeam: "Manchester City", awayTeam: "Everton" },
-        { id: "f5", homeTeam: "Manchester United", awayTeam: "Everton" },
-    ];
-
-    it("finds the one fixture a typed match names, home side first", () => {
-        expect(fixtureNamed("Bayern – Dortmund", fixtures)?.id).toBe("f1");
-        expect(fixtureNamed("arsenal v chelsea", fixtures)?.id).toBe("f2");
-        expect(fixtureNamed("Chelsea-Arsenal", fixtures)?.id).toBe("f3");
-    });
-
-    it("finds nothing when no fixture or several fit, or the text names no two teams", () => {
-        expect(fixtureNamed("Dortmund – Bayern", fixtures)).toBeUndefined();
-        expect(fixtureNamed("Manchester – Everton", fixtures)).toBeUndefined();
-        expect(fixtureNamed("Bayern", fixtures)).toBeUndefined();
-    });
-});
-
-describe("teamsOf", () => {
-    it("splits a match into its two sides", () => {
-        expect(teamsOf("Bayern – Arsenal")).toEqual(["Bayern", "Arsenal"]);
-        expect(teamsOf("Newcastle United v Everton")).toEqual(["Newcastle United", "Everton"]);
-        expect(teamsOf("Bayern-Dortmund")).toEqual(["Bayern", "Dortmund"]);
-        expect(teamsOf("Bayern")).toEqual([]);
-    });
-
-    it("keeps hyphens inside team names when the separator has spaces", () => {
-        expect(teamsOf("Paris Saint-Germain – Lille")).toEqual(["Paris Saint-Germain", "Lille"]);
-        expect(teamsOf("Lille - Paris Saint-Germain")).toEqual(["Lille", "Paris Saint-Germain"]);
-    });
-});
-
-describe("teamsOf with odd whitespace", () => {
-    it("splits across tabs and runs of spaces", () => {
-        expect(teamsOf("Bayern \t v   Arsenal")).toEqual(["Bayern", "Arsenal"]);
-        expect(teamsOf("Paris Saint-Germain  –  Lille")).toEqual(["Paris Saint-Germain", "Lille"]);
-    });
-
-    it("stays fast on a long run of spaces", () => {
-        const started = performance.now();
-        expect(teamsOf(`a${" ".repeat(50_000)}b`)).toEqual([]);
-        // A quadratic split takes seconds here; the bound is loose so a slow CI runner doesn't fail it.
-        expect(performance.now() - started).toBeLessThan(1_000);
     });
 });
