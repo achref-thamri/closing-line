@@ -1,12 +1,11 @@
 import type { Config } from "@closing-line/config";
-import { matchFixture, settle1x2, settlesFromScore, toOutcome, type MatchResult } from "@closing-line/core";
+import { matchFixture, settle1x2, settlesFromScore, toOutcome, type MatchResult, HOUR_MS } from "@closing-line/core";
 import type { Fixture, Repositories } from "@closing-line/db";
 import * as zod from "zod";
 import { messageOf } from "../lib/errors.ts";
 import type { MatchResultInfo, ResultsSource } from "../ports/results.ts";
 import { signedKroner } from "./format.ts";
 
-const HOUR_MS = 3_600_000;
 /** A match is over (with stoppage time and a margin) this long after kickoff. */
 const FINISHED_AFTER_MS = 2.25 * HOUR_MS;
 /** Called-off matches and matches without a result are void after this long. */

@@ -1,5 +1,5 @@
-const HOUR_MS = 3_600_000;
-const DAY_MS = 24 * HOUR_MS;
+import { DAY_MS, HOUR_MS } from "@closing-line/core";
+
 /** Tick steps from fine to coarse; the finest that keeps the axis within `maxTicks` wins. */
 const STEPS_MS = [HOUR_MS, 3 * HOUR_MS, 6 * HOUR_MS, 12 * HOUR_MS, DAY_MS, 2 * DAY_MS, 7 * DAY_MS, 14 * DAY_MS];
 /** Used when even the coarsest step in `STEPS_MS` gives too many ticks. */

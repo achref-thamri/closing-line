@@ -31,3 +31,4 @@ export { calibration, forecastScores } from "./calibration.ts";
 export type { CalibrationBand, Forecast, MatchForecast } from "./calibration.ts";
 export { GO_LIVE, goLiveCheck, meanWithRange } from "./goLive.ts";
 export type { GoLiveBet, GoLiveCheck, GoLiveItem, MeanWithRange } from "./goLive.ts";
+export { DAY_MS, HOUR_MS, MINUTE_MS, WEEK_MS } from "./time.ts";

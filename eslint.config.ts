@@ -32,6 +32,49 @@ export default defineConfig(
             "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", ignoreRestSiblings: true }],
         },
     },
+    {
+        files: ["packages/core/**/*.ts"],
+        rules: {
+            "no-restricted-imports": [
+                "error",
+                { patterns: [{ group: ["@closing-line/*"], message: "core builds on nothing else in the repo." }] },
+            ],
+        },
+    },
+    {
+        files: ["packages/config/**/*.ts", "packages/db/**/*.ts"],
+        rules: {
+            "no-restricted-imports": [
+                "error",
+                {
+                    patterns: [
+                        { group: ["@closing-line/*", "!@closing-line/core"], message: "Packages build only on core." },
+                    ],
+                },
+            ],
+        },
+    },
+    {
+        files: ["apps/**/*.{ts,tsx}"],
+        rules: {
+            "no-restricted-imports": [
+                "error",
+                {
+                    patterns: [
+                        {
+                            group: [
+                                "@closing-line/web",
+                                "@closing-line/worker",
+                                "@closing-line/backtest",
+                                "**/apps/**",
+                            ],
+                            message: "Apps share code through packages, not through each other.",
+                        },
+                    ],
+                },
+            ],
+        },
+    },
     // Plain JavaScript config files (PostCSS) have no TypeScript project.
     { files: ["**/*.mjs"], extends: [tseslint.configs.disableTypeChecked] },
     {

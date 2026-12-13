@@ -14,14 +14,13 @@ import {
     toOutcome,
     type CreditPriority,
     type Outcome,
+    WEEK_MS,
 } from "@closing-line/core";
 import type { Bet, NewDecision, NewOddsSnapshot, Repositories } from "@closing-line/db";
 import type { EventOdds, OddsSource } from "../ports/odds.ts";
 import type { CreditGuard } from "./creditGuard.ts";
 import { FAVOURITE, SCANNER } from "./players.ts";
 import { formatPriceGone, formatTip, type PriceGone, type Tip } from "./tips.ts";
-
-const WEEK_MS = 7 * 86_400_000;
 
 export interface PollOddsDeps {
     source: Pick<OddsSource, "odds">;
