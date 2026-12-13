@@ -27,7 +27,7 @@ logger.info({ leagues: worker.runner.leagues, database: config.database.kind }, 
 await markStarted({ repos: worker.repos, now: () => new Date(), logger, notify: worker.notify });
 
 const polling = keepPolling({ start: () => worker.bot.start(), logger, notify: worker.notify });
-logger.info({}, "bet flow listening on Telegram");
+logger.info({}, "telegram commands listening");
 
 let running: Promise<void> | undefined;
 let timer: NodeJS.Timeout | undefined;
