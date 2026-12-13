@@ -303,7 +303,7 @@ describe("pollOdds", () => {
     });
 
     it("skips an edge too small for its odds, which Kelly would not bet", async () => {
-        // 2.62 is a 3.05% edge, over the 2% threshold, but its full Kelly fraction is 1.9%, under the 2% minimum.
+        // 2.62 is a 3.05% edge, over the 3% threshold, but its full Kelly fraction is 1.9%, under the 2% minimum.
         await pollOdds(deps([event(24 * 60, quotes("unibet_se", 2.9, 3.4, 2.62))]), "soccer_epl", "scan");
         expect(await repos.bets.forPlayer(SCANNER)).toEqual([]);
         expect(messages).toEqual([]);

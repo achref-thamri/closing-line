@@ -139,7 +139,11 @@ function followerLines(
     for (const { bet, later } of tips) {
         if (!isOutcome(bet.selection) || bet.sharpFairOddsAtBet === null) continue;
         const selection = bet.selection;
-        const minOdds = minimumOdds(bet.sharpFairOddsAtBet, scanner.minEdge, scanner.minKellyFraction[selection]);
+        const minOdds = minimumOdds(
+            bet.sharpFairOddsAtBet,
+            scanner.minEdge[selection],
+            scanner.minKellyFraction[selection],
+        );
         const fill = followerFill({ sentAt: bet.createdAt, minOdds }, later);
         if (!fill) continue;
         counts[fill.at]++;

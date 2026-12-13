@@ -6,10 +6,21 @@ the softer books in the file standing in for the Danish-licensed ones, and CLV a
 price. ADR 0008 describes the back-tester and the first threshold. The figures are what each check found when it
 ran; the live CLV has the final say.
 
-## Edge: 2% over Pinnacle's fair price (`scanner.minEdge`)
+## Edge: 3% over Pinnacle's fair price, 2% on draws (`scanner.minEdge`)
 
-Chosen by back-test across thresholds from 1% to 3%: every one had positive CLV, and 2% had the best ROI with a
-useful number of bets. The table is in ADR 0008.
+The first bar was 2% for every selection, chosen by back-test across thresholds from 1% to 3%: every one had positive
+CLV, and 2% had the best ROI with a useful number of bets. The table is in ADR 0008.
+
+Live, the 2-3% band didn't hold up on home and away. Of the scanner's first 214 bets:
+
+| Selection | Edge 2-3%                 | Edge 3%+                  |
+| --------- | ------------------------- | ------------------------- |
+| Home      | -1.3% CLV (±2.9, 32 bets) | +2.9% CLV (±2.9, 46 bets) |
+| Away      | -0.2% CLV (±3.2, 29 bets) | +4.5% CLV (±2.5, 58 bets) |
+| Draw      | +3.0% CLV (±2.3, 21 bets) | +3.8% CLV (±1.7, 28 bets) |
+
+So home and away need 3%, and draws keep 2%. That drops about a third of the bets, nearly all of them ones that
+didn't beat the close.
 
 ## At most a week before kickoff (`scanner.maxHoursToKickoff`)
 

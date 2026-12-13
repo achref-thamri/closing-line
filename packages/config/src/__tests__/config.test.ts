@@ -51,7 +51,7 @@ describe("parseConfig", () => {
         expect(config.sharpBookmaker).toBe("pinnacle");
         expect(config.exchangeCommission).toEqual({});
         expect(config.scanner).toEqual({
-            minEdge: 0.02,
+            minEdge: { home: 0.03, draw: 0.02, away: 0.03 },
             maxSharpAgeMinutes: 10,
             maxHoursToKickoff: 168,
             maxFairOdds: 5,
@@ -84,8 +84,10 @@ describe("parseConfig", () => {
     });
 
     it("merges partial nested settings with the defaults", () => {
-        const config = parseConfig(env, { scanner: { minEdge: 0.05, stake: { maxStake: 300 } } });
-        expect(config.scanner.minEdge).toBe(0.05);
+        const config = parseConfig(env, {
+            scanner: { minEdge: { home: 0.05, draw: 0.04, away: 0.05 }, stake: { maxStake: 300 } },
+        });
+        expect(config.scanner.minEdge).toEqual({ home: 0.05, draw: 0.04, away: 0.05 });
         expect(config.scanner.maxSharpAgeMinutes).toBe(10);
         expect(config.scanner.stake.maxStake).toBe(300);
         expect(config.scanner.stake.minStake).toBe(50);

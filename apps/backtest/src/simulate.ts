@@ -60,7 +60,7 @@ export function backtest(matches: readonly PastMatch[], options: BacktestOptions
         const values = findValueBets(quotesOf(match), fair, {
             sharpBookmaker: "pinnacle",
             commission: {},
-            minEdge: options.minEdge,
+            minEdge: { home: options.minEdge, draw: options.minEdge, away: options.minEdge },
             ...(options.maxFairOdds === undefined ? {} : { maxFairOdds: options.maxFairOdds }),
             ...(options.minKellyFraction === undefined ? {} : { minKellyFraction: options.minKellyFraction }),
         });

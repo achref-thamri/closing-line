@@ -45,7 +45,7 @@ The scanner runs each price through these checks. Failing any one is a pass, sto
 flowchart LR
     W["Kickoff within a week?"] -- yes --> A["Pinnacle has a price<br/>from the last 10 minutes?"]
     A -- yes --> B["Fair odds under 5?"]
-    B -- yes --> C["Edge at least 2%?"]
+    B -- yes --> C["Edge at least 3%?<br/>(2% for draws)"]
     C -- yes --> D["Kelly fraction at least 2%?<br/>(1% for draws)"]
     D -- yes --> Bet["Bet and tip"]
     W -- no --> Pass["Pass"]
@@ -55,7 +55,7 @@ flowchart LR
     D -- no --> Pass
 ```
 
-- 2% (`minEdge`) came from back-testing past seasons ([ADR 0008](adr/0008-edge-threshold-from-the-back-test.md)).
+- The edge bar (`minEdge`) started at 2% from back-testing past seasons ([ADR 0008](adr/0008-edge-threshold-from-the-back-test.md)) and is now 3% on home and away, 2% on draws, from the live record ([scanner rules](scanner-rules.md)).
   Below that, price noise swamps the edge.
 - The Kelly check (`minKellyFraction`, see section 4) makes longer odds need a bigger edge: about 7% at fair odds of
   4.00. Here it's 2.1%, so the bet passes. Draws only need 1%, because their price is steadier and small draw edges
