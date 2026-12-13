@@ -1,9 +1,9 @@
 import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { HOUR_MS } from "@closing-line/core";
 import type { Fetch } from "./http.ts";
 import type { Logger } from "./logger.ts";
 
-const HOUR_MS = 3_600_000;
 /** Backups run nightly; a day plus two hours of slack before the newest one counts as missed. */
 const MAX_AGE_MS = 26 * HOUR_MS;
 const TIMEOUT_MS = 10_000;

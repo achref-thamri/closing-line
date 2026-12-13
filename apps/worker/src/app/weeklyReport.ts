@@ -18,13 +18,13 @@ import {
     type LaterPrice,
     type MatchForecast,
     type PlayerStats,
+    WEEK_MS,
 } from "@closing-line/core";
 import type { Bet, DecisionReason, DecisionWithResult, Repositories } from "@closing-line/db";
 import { kroner, percent, signedKroner, signedPercent } from "./format.ts";
 import { TAGS } from "./tags.ts";
 import { SCANNER } from "./players.ts";
 
-const WEEK_MS = 7 * 86_400_000;
 /** Settled bets per reason before comparing reasons is worth a lesson. */
 const LESSON_MIN_BETS = 5;
 

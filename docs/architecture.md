@@ -30,7 +30,8 @@ docker/           Dockerfiles and backup scripts
 ```
 
 Imports point inward: `core` imports nothing, use cases reach vendors only through ports, and only adapters know
-vendor APIs. `compose.ts` wires everything together and `main.ts` starts and stops it.
+vendor APIs. `compose.ts` wires everything together and `main.ts` starts and stops it. ESLint enforces the package
+layers: `core` imports no other package, `config` and `db` import only `core`, and apps never import each other.
 
 ## Jobs
 

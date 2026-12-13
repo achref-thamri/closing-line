@@ -1,3 +1,5 @@
+import { MINUTE_MS } from "./time.ts";
+
 export type JobKind = "sync" | "morning_poll" | "prekickoff_poll" | "settle" | "weekly_report" | "remind";
 
 export interface PlannedJob {
@@ -23,7 +25,6 @@ export interface PlanInput {
     done: ReadonlySet<string>;
 }
 
-const MINUTE_MS = 60_000;
 const SYNC_FROM_HOUR = 6;
 const MORNING_HOURS = [9, 12] as const;
 const MIDWEEK_POLL_WEEKDAY = 3;

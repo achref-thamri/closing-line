@@ -1,5 +1,5 @@
 import type { Config } from "@closing-line/config";
-import { bookName, fixtureNamed, isOutcome, teamsOf, toOre } from "@closing-line/core";
+import { bookName, fixtureNamed, isOutcome, teamsOf, toOre, WEEK_MS } from "@closing-line/core";
 import type { Bet, NewBet, Repositories } from "@closing-line/db";
 import * as zod from "zod";
 import type { Logger } from "../lib/logger.ts";
@@ -65,7 +65,6 @@ function pickOf(value: string): { selection: string; line: number | null } | und
 
 /** A typed match is looked up among fixtures from this long ago (bets placed live) to a week ahead. */
 const LIVE_MS = 3 * 3_600_000;
-const WEEK_MS = 7 * 86_400_000;
 
 /** The same bet logged again within this long is checked with the bettor first. */
 const TWIN_MS = 24 * 3_600_000;

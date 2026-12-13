@@ -1,10 +1,8 @@
-import { dueJobs, type JobKind, PLAN_AHEAD_MS, type PlannedJob } from "@closing-line/core";
+import { DAY_MS, dueJobs, type JobKind, PLAN_AHEAD_MS, type PlannedJob } from "@closing-line/core";
 import type { Repositories } from "@closing-line/db";
 import { messageOf } from "../lib/errors.ts";
 import type { Logger } from "../lib/logger.ts";
 import type { Notify } from "../lib/telegram.ts";
-
-const DAY_MS = 86_400_000;
 
 export interface JobOutcome {
     status: "succeeded" | "skipped";

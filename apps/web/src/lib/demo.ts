@@ -1,4 +1,4 @@
-import { settle1x2, type Outcome } from "@closing-line/core";
+import { settle1x2, type Outcome, DAY_MS } from "@closing-line/core";
 import type { Repositories } from "@closing-line/db";
 
 const TEAMS = [
@@ -23,7 +23,6 @@ const TEAMS = [
     "Sunderland",
     "Tottenham Hotspur",
 ];
-const DAY_MS = 86_400_000;
 const WEEKS = 10;
 
 /** A small deterministic random generator, so the demo looks the same on every start. */

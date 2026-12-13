@@ -1,3 +1,4 @@
+import { DAY_MS } from "@closing-line/core";
 import type { BetWithFixture } from "@closing-line/db";
 import { TIME_ZONE } from "./rules.ts";
 
@@ -5,8 +6,6 @@ export interface BetGroup {
     label: string;
     bets: BetWithFixture[];
 }
-
-const DAY_MS = 86_400_000;
 
 /** When an open bet's match starts; a match we do not track only has the time the bet was logged. */
 export function startOf(bet: BetWithFixture): Date {
