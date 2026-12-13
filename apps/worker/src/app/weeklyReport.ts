@@ -311,7 +311,7 @@ export function allTimeSection(
     return lines;
 }
 
-/** A bettor's results by reason and sport and their cash-outs, plus the lessons their numbers support. */
+/** A bettor's results by reason and their cash-outs, plus the lessons their numbers support. */
 export function bettorBreakdown(name: string, bets: readonly Bet[]): { lines: string[]; lessons: string[] } {
     const lines: string[] = [];
     const lessons: string[] = [];
@@ -319,8 +319,6 @@ export function bettorBreakdown(name: string, bets: readonly Bet[]): { lines: st
 
     const byTag = statsBy(bets, (bet) => bet.tag);
     if (byTag.size > 0) lines.push(`By reason: ${groupText(byTag, (tag) => TAG_LABELS.get(tag) ?? tag)}`);
-    const bySport = statsBy(bets, (bet) => (bet.sport === "counter_strike" ? "Counter-Strike" : "Football"));
-    if (bySport.size > 1) lines.push(`By sport: ${groupText(bySport, (sport) => sport)}`);
 
     const cashed = bets.filter((bet) => bet.status === "cashed_out");
     if (cashed.length > 0) {

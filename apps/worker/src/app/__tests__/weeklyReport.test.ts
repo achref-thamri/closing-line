@@ -166,17 +166,14 @@ describe("bettorBreakdown", () => {
         expect(lessons).toEqual([]);
     });
 
-    it("breaks results down by reason and sport, and compares reasons", () => {
+    it("breaks results down by reason, and compares reasons", () => {
         const bets = [
             ...times(5, { tag: "lineup" }),
             ...times(5, { tag: "game_read", status: "lost", profitOre: -100_000 }),
-            bet({ tag: "game_read", sport: "counter_strike" }),
+            bet({ tag: "game_read", profitOre: 200_000 }),
         ];
         const { lines, lessons } = bettorBreakdown("Sam", bets);
-        expect(lines).toEqual([
-            "By reason: ⚡ Lineup 5 settled, ROI +200.0% · 🧠 Game read 6 settled, ROI −50.0%",
-            "By sport: Football 10 settled, ROI +50.0% · Counter-Strike 1 settled, ROI +200.0%",
-        ]);
+        expect(lines).toEqual(["By reason: ⚡ Lineup 5 settled, ROI +200.0% · 🧠 Game read 6 settled, ROI −50.0%"]);
         expect(lessons).toEqual([
             "Sam's ⚡ Lineup bets return +200.0% over 5, 🧠 Game read bets −50.0% over 6. Lean towards what works, but small samples can still be luck.",
         ]);

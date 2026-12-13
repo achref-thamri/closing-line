@@ -79,10 +79,8 @@ describe("strangers", () => {
 describe("logging a bet step by step", () => {
     it("asks one question at a time and logs a complete player-prop bet", async () => {
         await letFriendIn();
-        const sport = await flow.bet(FRIEND);
-        expect(sport.text).toBe("New bet. Which sport?");
-        const match = await tap(sport, "Football");
-        expect(match.text).toMatch(/^Which match\?/);
+        const match = await flow.bet(FRIEND);
+        expect(match.text).toMatch(/^New bet\. Which match\?/);
         const market = await type("Atalanta – Lazio");
         expect(market.text).toBe("Atalanta – Lazio\nWhich market?");
         const player = await tap(market, "Shots on target");
@@ -136,7 +134,7 @@ describe("logging a bet step by step", () => {
     it("takes a typed line, a typed bookmaker, and match results by team", async () => {
         expect((await type("Newcastle v Everton", OWNER)).text).toBe("Send /log to log a bet, or /open to settle one.");
 
-        await tap(await flow.bet(OWNER), "Football", OWNER);
+        await flow.bet(OWNER);
         let reply = await type("Newcastle v Everton", OWNER);
         await tap(reply, "Corners", OWNER);
         expect((await type("nine", OWNER)).text).toBe("Type the line like over 9.5 or under 2.5");
@@ -147,7 +145,7 @@ describe("logging a bet step by step", () => {
         expect(reply.text).toContain("🧾 Expekt · Newcastle v Everton\ncorners under 9.5");
         await tap(reply, "Game read", OWNER);
 
-        await tap(await flow.bet(OWNER), "Football", OWNER);
+        await flow.bet(OWNER);
         reply = await type("Newcastle v Everton", OWNER);
         reply = await tap(reply, "Match result", OWNER);
         expect(reply.keyboard?.[0]?.map((each) => each.text)).toEqual(["Newcastle", "Draw", "Everton"]);
@@ -166,19 +164,9 @@ describe("logging a bet step by step", () => {
         expect(sent).toEqual([]);
     });
 
-    it("offers Counter-Strike winners by team, and a typed pick for other markets", async () => {
-        await tap(await flow.bet(OWNER), "Counter-Strike", OWNER);
-        let reply = await type("Aurora vs Team Liquid", OWNER);
-        expect(reply.keyboard?.flat().map((each) => each.text)).toEqual(["Winner", "Other", "✖ Cancel"]);
-        reply = await tap(reply, "Winner", OWNER);
-        reply = await tap(reply, "Team Liquid", OWNER);
-        await tap(reply, "Bet25", OWNER);
-        await type("3.25", OWNER);
-        reply = await type("2400", OWNER);
-        expect(reply.text).toContain("Team Liquid to win");
-
-        await tap(await flow.bet(OWNER), "Football", OWNER);
-        reply = await type("Bayern – Dortmund", OWNER);
+    it("takes a typed pick for other markets", async () => {
+        await flow.bet(OWNER);
+        let reply = await type("Bayern – Dortmund", OWNER);
         reply = await tap(reply, "Other", OWNER);
         expect(reply.text).toBe("What did you back? Type it.");
         expect((await type("x", OWNER)).text).toBe("What did you back?");
@@ -187,12 +175,11 @@ describe("logging a bet step by step", () => {
 
     it("re-asks on wrong input, cancels, and forgets a bet left for an hour", async () => {
         await letFriendIn();
-        let reply = await flow.bet(FRIEND);
-        expect((await type("hi")).text).toBe("Tap one of the buttons above, or send /log to start again.");
-        expect((await flow.tap(FRIEND, "w:tennis")).text).toBe("New bet. Which sport?");
-        await tap(reply, "Football");
+        await flow.bet(FRIEND);
         expect((await type("ab")).text).toBe("Which match? E.g. Bayern v Arsenal");
-        reply = await type("Ajax – PSV");
+        const reply = await type("Ajax – PSV");
+        expect((await type("hi")).text).toBe("Tap one of the buttons above, or send /log to start again.");
+        expect((await flow.tap(FRIEND, "w:tennis")).text).toBe("Ajax – PSV\nWhich market?");
         await tap(reply, "Fouls");
         expect((await type("x")).text).toBe("Which player? E.g. Davies");
         expect(flow.owns("z:1")).toBe(false);
@@ -200,14 +187,14 @@ describe("logging a bet step by step", () => {
         expect((await flow.tap(FRIEND, "x")).text).toBe("Cancelled. /log starts a new one.");
         expect((await type("Ajax")).text).toBe("Send /log to log a bet, or /open to settle one.");
 
-        await tap(await flow.bet(FRIEND), "Football");
+        await flow.bet(FRIEND);
         clock = new Date(clock.getTime() + 61 * 60_000);
         expect((await flow.tap(FRIEND, "w:x")).text).toMatch(/no longer open/);
         expect(await repos.bets.forPlayer(`tg_${FRIEND}`)).toEqual([]);
     });
 
     it("asks for the bookmaker again when typed too short, and notes stakes above the cap", async () => {
-        await tap(await flow.bet(OWNER), "Football", OWNER);
+        await flow.bet(OWNER);
         let reply = await type("Ajax – PSV", OWNER);
         await tap(reply, "Shots", OWNER);
         reply = await type("Pavlidis", OWNER);
@@ -234,7 +221,7 @@ describe("matches we track", () => {
 
     it("links a typed match to the fixture and stores a match result like the scanner's", async () => {
         await letFriendIn();
-        await tap(await flow.bet(FRIEND), "Football");
+        await flow.bet(FRIEND);
         const market = await type("Bayern – Dortmund");
         expect(market.text).toBe(
             "✓ Kickoff Sun 18:15; a match-result bet gets a closing price.\nBayern Munich v Borussia Dortmund\nWhich market?",
@@ -256,14 +243,14 @@ describe("matches we track", () => {
     });
 
     it("links a player prop too but keeps its market, and leaves unknown matches unlinked", async () => {
-        await tap(await flow.bet(OWNER), "Football", OWNER);
+        await flow.bet(OWNER);
         await tap(await type("bayern v dortmund", OWNER), "Shots on target", OWNER);
         let reply = await tap(await type("Kane", OWNER), "Over 0.5", OWNER);
         await tap(reply, "Bet25", OWNER);
         await type("1.4", OWNER);
         await tap(await type("500", OWNER), "Lineup", OWNER);
 
-        await tap(await flow.bet(OWNER), "Football", OWNER);
+        await flow.bet(OWNER);
         reply = await type("Ajax – PSV", OWNER);
         expect(reply.text).toBe("Ajax – PSV\nWhich market?");
         reply = await tap(reply, "Match result", OWNER);
@@ -333,7 +320,7 @@ describe("from a tip", () => {
 describe("undo and twins", () => {
     /** Logs Ajax – PSV, over 2.5 corners at Bet25 2.00 for 500 kr. */
     async function logCorners(chatId = FRIEND): Promise<Reply> {
-        await tap(await flow.bet(chatId), "Football", chatId);
+        await flow.bet(chatId);
         await tap(await type("Ajax – PSV", chatId), "Corners", chatId);
         await tap(await type("over 2.5", chatId), "Bet25", chatId);
         await type("2", chatId);
@@ -385,7 +372,7 @@ describe("undo and twins", () => {
 describe("restarts", () => {
     it("keeps a completed draft when placing it fails", async () => {
         await letFriendIn();
-        await tap(await flow.bet(FRIEND), "Football");
+        await flow.bet(FRIEND);
         await tap(await type("Ajax – PSV"), "Corners");
         const book = await type("over 2.5");
         await tap(book, "Bet25");
@@ -418,7 +405,7 @@ describe("restarts", () => {
 
     it("carries on with a bet half entered before a restart", async () => {
         await letFriendIn();
-        await tap(await flow.bet(FRIEND), "Football");
+        await flow.bet(FRIEND);
         const asked = await type("Bayern – Arsenal");
 
         restart();

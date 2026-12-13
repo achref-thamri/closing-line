@@ -114,7 +114,7 @@ export const bets = pgTable(
         playerId: text("player_id")
             .notNull()
             .references(() => players.id),
-        /** Null for bets on events we do not track (player props in other leagues, Counter-Strike). */
+        /** Null for bets on events we do not track (player props in other leagues). */
         fixtureId: text("fixture_id").references(() => fixtures.id),
         sport: sport().notNull().default("football"),
         /** The match as the bettor typed it, e.g. "Aurora – Team Liquid", when no fixture matches. */

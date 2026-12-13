@@ -8,7 +8,7 @@ import { hasAction, rows, type Button, type ButtonHandler, type Messenger, type 
 import { describeBet, kroner, parseDecimal, parseKroner, type BetCard } from "./format.ts";
 import { isTagKey, TAGS, type TagKey } from "./tags.ts";
 
-/** Markets offered as buttons: `line` asks over/under, `result` home/draw/away, `team` a side, `free` a typed pick. */
+/** Markets offered as buttons: `line` asks over/under, `result` home/draw/away, `free` a typed pick. */
 const MARKETS = {
     player_shots_on_target: { label: "Shots on target", kind: "line", player: true },
     player_shots: { label: "Shots", kind: "line", player: true },
@@ -16,27 +16,11 @@ const MARKETS = {
     player_cards: { label: "Cards", kind: "line", player: true },
     corners: { label: "Corners", kind: "line", player: false },
     match_result: { label: "Match result", kind: "result", player: false },
-    match_winner: { label: "Winner", kind: "team", player: false },
     other: { label: "Other", kind: "free", player: false },
 } as const;
 type MarketKey = keyof typeof MARKETS;
 const MARKET_KEYS = Object.keys(MARKETS) as [MarketKey, ...MarketKey[]];
 const isMarketKey = (value: string): value is MarketKey => Object.hasOwn(MARKETS, value);
-
-const SPORTS = ["football", "counter_strike"] as const;
-type Sport = (typeof SPORTS)[number];
-const SPORT_MARKETS: Record<Sport, MarketKey[]> = {
-    football: [
-        "player_shots_on_target",
-        "player_shots",
-        "player_fouls",
-        "player_cards",
-        "corners",
-        "match_result",
-        "other",
-    ],
-    counter_strike: ["match_winner", "other"],
-};
 
 /** The books bettors use most first, then other books used in Denmark. */
 const BOOKS = [
@@ -72,12 +56,11 @@ const TWIN_MS = 24 * 3_600_000;
 /** A bet being entered waits this long for the next answer; then it has to be started again. */
 const DRAFT_TTL_MS = 60 * 60 * 1000;
 
-const STEPS = ["sport", "match", "market", "player", "pick", "book", "odds", "stake", "reason"] as const;
+const STEPS = ["match", "market", "player", "pick", "book", "odds", "stake", "reason"] as const;
 type Step = (typeof STEPS)[number];
 
 /** A complete bet as entered, one answer at a time. */
 const draftSchema = zod.object({
-    sport: zod.enum(SPORTS),
     eventName: zod.string(),
     /** The fixture the typed match names, when it is one we track; null otherwise. */
     fixtureId: zod.string().nullable(),
@@ -145,8 +128,8 @@ export class BetFlow implements ButtonHandler {
         if (!(await this.deps.bettors.isAllowed(chatId))) {
             return { text: (await this.deps.bettors.isWaiting(chatId)) ? WAITING : "Send /start first." };
         }
-        const pending: Pending = { step: "sport", draft: {}, updatedAt: this.now() };
-        const reply = this.ask(pending, "sport");
+        const pending: Pending = { step: "match", draft: {}, updatedAt: this.now() };
+        const reply = this.ask(pending, "match");
         await this.save(chatId, pending);
         return reply;
     }
@@ -192,7 +175,6 @@ export class BetFlow implements ButtonHandler {
                 draft.stakeOre = toOre(amount);
                 return this.ask(pending, "reason");
             }
-            case "sport":
             case "market":
             case "reason":
                 return { text: "Tap one of the buttons above, or send /log to start again." };
@@ -252,10 +234,6 @@ export class BetFlow implements ButtonHandler {
     /** A button answer for the current question; anything else asks the question again. */
     private choose(pending: Pending, value: string): Reply {
         const { draft } = pending;
-        if (pending.step === "sport" && (value === "football" || value === "counter_strike")) {
-            draft.sport = value;
-            return this.ask(pending, "match");
-        }
         if (pending.step === "market" && isMarketKey(value)) {
             draft.market = value;
             draft.playerName = null;
@@ -300,7 +278,6 @@ export class BetFlow implements ButtonHandler {
         const pending: Pending = {
             step: "odds",
             draft: {
-                sport: "football",
                 eventName: `${fixture.homeTeam} v ${fixture.awayTeam}`,
                 fixtureId,
                 market: "match_result",
@@ -322,10 +299,11 @@ export class BetFlow implements ButtonHandler {
     private async match(pending: Pending, answer: string): Promise<Reply> {
         const { draft } = pending;
         const now = this.now().getTime();
-        const fixtures =
-            draft.sport === "football"
-                ? await this.deps.repos.fixtures.between(new Date(now - LIVE_MS), new Date(now + WEEK_MS), "scheduled")
-                : [];
+        const fixtures = await this.deps.repos.fixtures.between(
+            new Date(now - LIVE_MS),
+            new Date(now + WEEK_MS),
+            "scheduled",
+        );
         const fixture = fixtureNamed(answer, fixtures);
         draft.fixtureId = fixture?.id ?? null;
         draft.eventName = fixture ? `${fixture.homeTeam} v ${fixture.awayTeam}` : answer;
@@ -362,21 +340,10 @@ export class BetFlow implements ButtonHandler {
         pending.updatedAt = this.now();
         const { draft } = pending;
         switch (step) {
-            case "sport":
-                return {
-                    text: "New bet. Which sport?",
-                    keyboard: [
-                        [
-                            { text: "⚽ Football", data: "w:football" },
-                            { text: "🎮 Counter-Strike", data: "w:counter_strike" },
-                        ],
-                        [CANCEL],
-                    ],
-                };
             case "match":
-                return { text: "Which match? Type it, e.g. Bayern v Arsenal", keyboard: [[CANCEL]] };
+                return { text: "New bet. Which match? Type it, e.g. Bayern v Arsenal", keyboard: [[CANCEL]] };
             case "market": {
-                const buttons = SPORT_MARKETS[draft.sport ?? "football"].map((key) => ({
+                const buttons = MARKET_KEYS.map((key) => ({
                     text: MARKETS[key].label,
                     data: `w:${key}`,
                 }));
@@ -431,13 +398,6 @@ export class BetFlow implements ButtonHandler {
                 { text: away, data: "w:away" },
             ];
             return { text: "Which result?", keyboard: [sides, [CANCEL]] };
-        }
-        if (market.kind === "team" && home && away) {
-            const sides = [
-                { text: home, data: `w:${home}` },
-                { text: away, data: `w:${away}` },
-            ];
-            return { text: "Who did you back?", keyboard: [sides, [CANCEL]] };
         }
         return { text: "What did you back? Type it.", keyboard: [[CANCEL]] };
     }
@@ -524,7 +484,7 @@ export class BetFlow implements ButtonHandler {
         return {
             playerId,
             fixtureId: draft.fixtureId,
-            sport: draft.sport,
+            sport: "football",
             eventName: draft.eventName,
             // A match result on a tracked fixture is stored like the scanner's, so it gets a closing price and settles.
             market:
