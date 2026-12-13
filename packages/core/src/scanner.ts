@@ -65,7 +65,7 @@ export function findValueBets(
     options: {
         sharpBookmaker: string;
         commission: Readonly<Record<string, number>>;
-        minEdge: number;
+        minEdge: Readonly<Record<Outcome, number>>;
         maxFairOdds?: number;
         minKellyFraction?: Readonly<Record<Outcome, number>>;
     },
@@ -80,7 +80,7 @@ export function findValueBets(
             const net = netOdds(quote.price, options.commission[quote.bookmaker] ?? 0);
             const value = edge(net, fairProbability);
             const kelly = kellyFraction(net, fairProbability);
-            if (value >= options.minEdge && kelly >= (options.minKellyFraction?.[selection] ?? 0)) {
+            if (value >= options.minEdge[selection] && kelly >= (options.minKellyFraction?.[selection] ?? 0)) {
                 offers.push({ bookmaker: quote.bookmaker, offeredOdds: quote.price, netOdds: net, edge: value });
             }
         }
@@ -102,9 +102,10 @@ export function bestOffer(
     options: { sharpBookmaker: string; commission: Readonly<Record<string, number>> },
     selection?: Outcome,
 ): ValueBet | undefined {
-    const all = findValueBets(quotes, fair, { ...options, minEdge: -Infinity }).filter(
-        (bet) => selection === undefined || bet.selection === selection,
-    );
+    const all = findValueBets(quotes, fair, {
+        ...options,
+        minEdge: { home: -Infinity, draw: -Infinity, away: -Infinity },
+    }).filter((bet) => selection === undefined || bet.selection === selection);
     return all.reduce<ValueBet | undefined>((best, bet) => (!best || bet.edge > best.edge ? bet : best), undefined);
 }
 
@@ -121,6 +122,7 @@ export interface ScannerRules {
     /** The pre-kickoff poll's window: the scanner doesn't bet in it, as that poll also sets the closing price. */
     closingWindowMinutes: number;
     maxFairOdds: number;
+    minEdge: Readonly<Record<Outcome, number>>;
     minKellyFraction: Readonly<Record<Outcome, number>>;
     /** The bookmakers polled, so the only ones the scanner bets at. */
     bookmakers: readonly string[];
@@ -136,11 +138,12 @@ export interface ScannerRuleBet {
 }
 
 /** The rule a bet breaks under today's scanner settings. */
-export type BrokenScannerRule = "other_bookmaker" | "too_early" | "too_late" | "outsider" | "small_kelly";
+export type BrokenScannerRule =
+    "other_bookmaker" | "too_early" | "too_late" | "outsider" | "small_edge" | "small_kelly";
 
 /**
  * Which of today's scanner rules a bet breaks, the first one checked: at a bookmaker no longer polled, placed more
- * than `maxHoursToKickoff` out or in the closing window, on an outsider, or with too small a Kelly fraction. Undefined when today's scanner would still
+ * than `maxHoursToKickoff` out or in the closing window, on an outsider, or with too small an edge or Kelly fraction. Undefined when today's scanner would still
  * place it, or when it can't be judged (no fair price, not a 1X2 selection).
  */
 export function brokenScannerRule(
@@ -155,6 +158,7 @@ export function brokenScannerRule(
     if (minutesOut > rules.maxHoursToKickoff * 60) return "too_early";
     if (minutesOut <= rules.closingWindowMinutes) return "too_late";
     if (bet.sharpFairOddsAtBet >= rules.maxFairOdds) return "outsider";
+    if (edge(bet.lockedOdds, 1 / bet.sharpFairOddsAtBet) < rules.minEdge[selection]) return "small_edge";
     if (kellyFraction(bet.lockedOdds, 1 / bet.sharpFairOddsAtBet) < rules.minKellyFraction[selection]) {
         return "small_kelly";
     }

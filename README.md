@@ -18,13 +18,13 @@ _The dashboard, a tip and a logged bet, all on demo data._
 ## The idea
 
 Pinnacle is the sharpest bookmaker, so its odds minus its margin count as the fair price. When Unibet or LeoVegas
-pays at least 2% more than that, the scanner bets and sends a tip. Longer odds need a bigger edge, and outsiders
+pays at least 3% more than that (2% on draws), the scanner bets and sends a tip. Longer odds need a bigger edge, and outsiders
 (fair odds of 5 or more) are skipped.
 
 ```mermaid
 flowchart LR
     P["Pinnacle odds"] --> F["Fair price<br/>(margin removed)"]
-    U["Unibet / LeoVegas odds"] --> E{"Pays 2%+<br/>more?"}
+    U["Unibet / LeoVegas odds"] --> E{"Pays 3%+ more<br/>(2% on draws)?"}
     F --> E
     E -- "yes" --> T["Bet + tip<br/>on Telegram"]
     E -- "no" --> X["Pass,<br/>reason stored"]

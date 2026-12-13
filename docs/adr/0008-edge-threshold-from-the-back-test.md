@@ -44,3 +44,5 @@ four leagues above; the Eredivisie, Primeira Liga, Scottish Premiership and Leag
   which is one more reason to add books and leagues.
 - The source is getting thinner, so later seasons will add less. The live CLV is what decides from here.
 - The rules added since, and the back-tests behind them, are in [docs/scanner-rules.md](../scanner-rules.md).
+- The live record overruled the 2% bar for home and away: after 214 bets, those with a 2-3% edge had no CLV, while
+  draws at 2-3% did. The bar is now 3% on home and away and stays 2% on draws (#243).

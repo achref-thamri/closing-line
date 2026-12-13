@@ -132,7 +132,7 @@ export async function pollOdds(deps: PollOddsDeps, league: string, priority: Cre
                 reason = bets.reason;
             } else {
                 // The scanner is paused: say so only when it would have bet.
-                const wouldBet = best !== undefined && best.edge >= config.scanner.minEdge;
+                const wouldBet = best !== undefined && best.edge >= config.scanner.minEdge[best.selection];
                 reason = wouldBet ? "paused" : "no_edge";
             }
             decisions.push({
@@ -210,7 +210,7 @@ async function scannerBets(
             fairOdds: value.fairOdds,
             minOdds: minimumOdds(
                 value.fairOdds,
-                config.scanner.minEdge,
+                config.scanner.minEdge[value.selection],
                 config.scanner.minKellyFraction[value.selection],
             ),
             offers: value.offers,

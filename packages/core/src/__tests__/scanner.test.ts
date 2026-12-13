@@ -24,7 +24,11 @@ const quote = (
 });
 // Liverpool v Arsenal, 1 November 2026.
 const pinnacle = [quote("pinnacle", "home", 2.96), quote("pinnacle", "draw", 3.43), quote("pinnacle", "away", 2.47)];
-const options = { sharpBookmaker: "pinnacle", commission: { betfair_ex_eu: 0.05 }, minEdge: 0.03 };
+const options = {
+    sharpBookmaker: "pinnacle",
+    commission: { betfair_ex_eu: 0.05 },
+    minEdge: { home: 0.03, draw: 0.03, away: 0.03 },
+};
 const TEN_MINUTES = 10 * 60_000;
 
 describe("fairProbabilities", () => {
@@ -91,6 +95,18 @@ describe("findValueBets", () => {
         ).toEqual(["home"]);
     });
 
+    it("uses each selection's own edge bar", () => {
+        // 2.57 on home is a 2.8% edge and 3.42 on the draw 2.6%: only the draw clears a 2% bar for draws.
+        const fairNow = { home: 0.4, draw: 0.3, away: 0.3 };
+        const quotes = [quote("unibet_se", "home", 2.57), quote("unibet_se", "draw", 3.42)];
+        expect(findValueBets(quotes, fairNow, options)).toEqual([]);
+        expect(
+            findValueBets(quotes, fairNow, { ...options, minEdge: { home: 0.03, draw: 0.02, away: 0.03 } }).map(
+                (bet) => bet.selection,
+            ),
+        ).toEqual(["draw"]);
+    });
+
     it("leaves out outsiders at the fair-odds cap or longer", () => {
         // Fair odds 1/0.2 = 5 for the draw, 1/0.5 = 2 for home; both have 10% edge at these prices.
         const outsider = { home: 0.5, draw: 0.2, away: 0.3 };
@@ -127,6 +143,7 @@ describe("meetsScannerRules", () => {
         maxHoursToKickoff: 72,
         closingWindowMinutes: 45,
         maxFairOdds: 5,
+        minEdge: { home: 0.03, draw: 0.02, away: 0.03 },
         minKellyFraction: { home: 0.02, draw: 0.01, away: 0.02 },
         bookmakers: ["pinnacle", "unibet_se", "leovegas_se"],
     };
@@ -168,6 +185,7 @@ describe("brokenScannerRule", () => {
         maxHoursToKickoff: 72,
         closingWindowMinutes: 45,
         maxFairOdds: 5,
+        minEdge: { home: 0.03, draw: 0.02, away: 0.03 },
         minKellyFraction: { home: 0.02, draw: 0.01, away: 0.02 },
         bookmakers: ["pinnacle", "unibet_se", "leovegas_se"],
     };
@@ -188,7 +206,20 @@ describe("brokenScannerRule", () => {
         expect(brokenScannerRule({ ...bet, lockedOdds: 7.5, sharpFairOddsAtBet: 6.44 }, kickoff, rules)).toBe(
             "outsider",
         );
-        expect(brokenScannerRule({ ...bet, lockedOdds: 2.47, sharpFairOddsAtBet: 2.42 }, kickoff, rules)).toBe(
+        // 2.47 against 2.40 fair is a 2.9% edge, under the 3% bar for home.
+        expect(brokenScannerRule({ ...bet, lockedOdds: 2.47, sharpFairOddsAtBet: 2.4 }, kickoff, rules)).toBe(
+            "small_edge",
+        );
+        // The same 3% edge on a draw clears its 2% bar.
+        expect(
+            brokenScannerRule(
+                { ...bet, selection: "draw", lockedOdds: 3.45, sharpFairOddsAtBet: 3.35 },
+                kickoff,
+                rules,
+            ),
+        ).toBeUndefined();
+        // 2.62 against 2.5412 fair is a 3.1% edge but a Kelly fraction of only 1.9%.
+        expect(brokenScannerRule({ ...bet, lockedOdds: 2.62, sharpFairOddsAtBet: 2.5412 }, kickoff, rules)).toBe(
             "small_kelly",
         );
         expect(brokenScannerRule({ ...bet, bookmaker: "marathonbet" }, kickoff, rules)).toBe("other_bookmaker");

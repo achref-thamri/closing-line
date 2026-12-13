@@ -65,8 +65,12 @@ const OLD_RULE_LABEL: Record<BrokenScannerRule, { tag: string; title: string }> 
         tag: "outsider",
         title: `Fair odds of ${SCANNER_RULES.maxFairOdds} or more; the scanner no longer bets outsiders`,
     },
-    small_kelly: {
+    small_edge: {
         tag: "edge too small",
+        title: `The edge was under today's minimum (${percent(SCANNER_RULES.minEdge.home)} on home and away, ${percent(SCANNER_RULES.minEdge.draw)} on draws)`,
+    },
+    small_kelly: {
+        tag: "too small for the odds",
         title: "The edge was too small for the odds (Kelly fraction under today's minimum)",
     },
 };

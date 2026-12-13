@@ -92,8 +92,11 @@ export const settingsSchema = zod
         exchangeCommission: zod.record(zod.string(), zod.number().min(0).max(0.2)).default({}),
         scanner: zod
             .strictObject({
-                // The edge over Pinnacle's fair price a tip needs (docs/scanner-rules.md).
-                minEdge: zod.number().gt(0).lt(1).default(0.02),
+                // The edge over Pinnacle's fair price a tip needs. Home and away tips at 2-3% didn't beat the close;
+                // draws did (docs/scanner-rules.md).
+                minEdge: zod
+                    .strictObject({ home: fraction, draw: fraction, away: fraction })
+                    .default({ home: 0.03, draw: 0.02, away: 0.03 }),
                 maxSharpAgeMinutes: zod.int().positive().default(10),
                 // Further out than a week, Pinnacle's line is thin and early tips have the weakest record
                 // (docs/scanner-rules.md).
