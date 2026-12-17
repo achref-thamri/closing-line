@@ -15,10 +15,11 @@ export interface Polling {
 
 /**
  * Restarts Telegram polling when it fails. While it's down `isUp` is false and the health ping stops, since nobody
- * can join or turn tips on or off. One alert per outage.
+ * can join or turn tips on or off. One alert per outage, and one message when polling is back.
  */
 export function keepPolling(options: {
-    start: () => Promise<void>;
+    /** Calls `onStarted` once polling is running; resolves only when it is stopped on purpose. */
+    start: (onStarted: () => void) => Promise<void>;
     logger: Logger;
     notify: (text: string) => Promise<void>;
     retryMs?: number;
@@ -29,11 +30,16 @@ export function keepPolling(options: {
 
     async function run(): Promise<void> {
         let alerted = false;
+        const started = (): void => {
+            options.logger.info({}, "telegram commands listening");
+            if (!alerted) return;
+            alerted = false;
+            void options.notify("✅ Telegram polling is back.").catch(() => undefined);
+        };
         while (!stopping.signal.aborted) {
             up = true;
             try {
-                // Resolves only when polling is stopped on purpose.
-                await options.start();
+                await options.start(started);
                 return;
             } catch (error) {
                 up = false;

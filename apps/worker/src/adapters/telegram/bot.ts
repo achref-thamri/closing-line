@@ -78,10 +78,14 @@ export function createTelegramBot(options: {
         attach,
         api: bot.api,
         handleUpdate: (update: Update) => bot.handleUpdate(update),
-        start: async () => {
+        start: async (onStarted: () => void) => {
             // The menu next to the message box lists these, so nobody has to remember them.
             await bot.api.setMyCommands(COMMANDS);
-            await bot.start({ drop_pending_updates: false, allowed_updates: ["message", "callback_query"] });
+            await bot.start({
+                drop_pending_updates: false,
+                allowed_updates: ["message", "callback_query"],
+                onStart: onStarted,
+            });
         },
         stop: () => bot.stop(),
     };

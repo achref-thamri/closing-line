@@ -27,6 +27,35 @@ describe("keepPolling", () => {
         expect(start).toHaveBeenCalledTimes(3);
     });
 
+    it("says when polling is back, and alerts again on the next outage", async () => {
+        let calls = 0;
+        let release: () => void = () => undefined;
+        const start = vi.fn((onStarted: () => void) => {
+            calls++;
+            if (calls === 1 || calls === 3) return Promise.reject(new Error("Network request failed"));
+            onStarted();
+            // The second start runs until Telegram drops the long poll; the fourth until it is stopped.
+            if (calls === 2) return Promise.reject(new Error("502: Bad Gateway"));
+            return new Promise<void>((resolve) => (release = resolve));
+        });
+        const notify = vi.fn(() => Promise.resolve());
+        const polling = keepPolling({ start, logger: silentLogger, notify, retryMs: 5 });
+
+        await vi.waitFor(() => {
+            expect(notify).toHaveBeenCalledTimes(4);
+        });
+        polling.stop();
+        release();
+        await polling.done;
+        expect(start).toHaveBeenCalledTimes(4);
+        expect(notify.mock.calls).toEqual([
+            [expect.stringContaining("Network request failed")],
+            ["✅ Telegram polling is back."],
+            [expect.stringContaining("502: Bad Gateway")],
+            ["✅ Telegram polling is back."],
+        ]);
+    });
+
     it("is down while waiting to retry, and stop ends the wait", async () => {
         const start = vi.fn(() => Promise.reject(new Error("401: Unauthorized")));
         // A failing alert (the token itself is bad) must not break the loop.

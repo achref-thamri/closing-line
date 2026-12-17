@@ -26,8 +26,7 @@ mkdirSync(dirname(config.heartbeatPath), { recursive: true });
 logger.info({ leagues: worker.runner.leagues, database: config.database.kind }, "worker started");
 await markStarted({ repos: worker.repos, now: () => new Date(), logger, notify: worker.notify });
 
-const polling = keepPolling({ start: () => worker.bot.start(), logger, notify: worker.notify });
-logger.info({}, "telegram commands listening");
+const polling = keepPolling({ start: (onStarted) => worker.bot.start(onStarted), logger, notify: worker.notify });
 
 let running: Promise<void> | undefined;
 let timer: NodeJS.Timeout | undefined;
