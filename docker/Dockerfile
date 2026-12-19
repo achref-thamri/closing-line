@@ -2,7 +2,7 @@
 
 # Node 24 runs the TypeScript sources directly (type stripping), so there is no build step: install the worker's
 # production dependencies in the workspace layout, then add the sources.
-FROM node:24-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f AS deps
+FROM node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS deps
 WORKDIR /app
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 RUN corepack enable
@@ -13,7 +13,7 @@ COPY packages/db/package.json packages/db/
 COPY apps/worker/package.json apps/worker/
 RUN pnpm install --frozen-lockfile --prod --ignore-scripts --filter "@closing-line/worker..."
 
-FROM node:24-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f
+FROM node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
 ENV NODE_ENV=production \
     HEARTBEAT_PATH=/data/heartbeat \
     TZ=UTC
