@@ -3,6 +3,7 @@ import type { Update, BotFullInfo } from "grammy/types";
 import type { Bettors } from "../../app/bettors.ts";
 import type { ButtonHandler, Messenger, Reply } from "../../app/chat.ts";
 import type { Logger } from "../../lib/logger.ts";
+import { retrySends } from "./retrySends.ts";
 
 export const COMMANDS = [
     { command: "tips", description: "Turn value tips on or off" },
@@ -36,6 +37,7 @@ export function createTelegramBot(options: {
         client: { timeoutSeconds: 60 },
         ...(options.botInfo ? { botInfo: options.botInfo } : {}),
     });
+    bot.api.config.use(retrySends(options.logger));
     const messenger: Messenger = {
         async send(chatId: number, reply: Reply) {
             await bot.api.sendMessage(chatId, reply.text, replyOptions(reply));
