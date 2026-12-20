@@ -117,6 +117,10 @@ halfway is never run again. A deploy during a poll can take that much longer.
 If Telegram can't be reached while the worker stops, it logs `telegram stop failed` and still stops cleanly, so
 the restart alert stays quiet.
 
+Messages to Telegram are sent again after a network failure, a 429 or a 5xx, up to 4 attempts
+([retrySends.ts](../apps/worker/src/adapters/telegram/retrySends.ts)), so a blip doesn't drop a tip. A blip can make a
+message arrive twice. One that still fails is logged as `telegram message failed` and the job carries on.
+
 Deploys rebuild the worker and dashboard but never pull Postgres. Take a minor release with
 `docker compose pull postgres && docker compose up -d postgres`, and a major one only by dump and restore.
 
