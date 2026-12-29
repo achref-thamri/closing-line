@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { keptEdge, kellyFraction, kellyStake, scannerStake, type StakeRules } from "../staking.ts";
 
@@ -30,8 +30,8 @@ describe("kellyStake", () => {
         expect(kellyStake(10_000, 2, 0.505, rules)).toBe(0);
     });
 
-    it("never stakes outside the limits", () => {
-        fc.assert(
+    it("never stakes outside the limits", async () => {
+        await fc.assert(
             fc.property(
                 fc.double({ min: 0, max: 1_000_000, noNaN: true }),
                 fc.double({ min: 1.01, max: 50, noNaN: true }),

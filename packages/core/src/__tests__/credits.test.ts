@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { crossedUsageLevels, dailyAllowance, daysLeftInMonth, decideCredits, type CreditState } from "../credits.ts";
 
@@ -35,8 +35,8 @@ describe("decideCredits", () => {
         expect(dailyAllowance({ remaining: 450, remainingAtDayStart: 450, daysLeft: 0 }, RESERVE)).toBe(400);
     });
 
-    it("never lets polls end below the reserve or past the allowance, nor any call below zero", () => {
-        fc.assert(
+    it("never lets polls end below the reserve or past the allowance, nor any call below zero", async () => {
+        await fc.assert(
             fc.property(
                 fc.integer({ min: 0, max: 20_000 }),
                 fc.integer({ min: 0, max: 20_000 }),

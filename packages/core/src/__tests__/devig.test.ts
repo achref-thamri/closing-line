@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { devigPower } from "../devig.ts";
 
@@ -7,12 +7,12 @@ const market = fc.array(fc.double({ min: 1.01, max: 50, noNaN: true }), { minLen
 
 describe("devigPower", () => {
     const devig = devigPower;
-    it("returns probabilities that sum to one", () => {
-        fc.assert(fc.property(market, (odds) => Math.abs(sum(devig(odds)) - 1) < 1e-9));
+    it("returns probabilities that sum to one", async () => {
+        await fc.assert(fc.property(market, (odds) => Math.abs(sum(devig(odds)) - 1) < 1e-9));
     });
 
-    it("keeps shorter odds more likely", () => {
-        fc.assert(
+    it("keeps shorter odds more likely", async () => {
+        await fc.assert(
             fc.property(market, (odds) => {
                 const fair = devig(odds);
                 return odds.every((a, i) => odds.every((b, j) => !(a < b) || (fair[i] ?? 0) >= (fair[j] ?? 0)));
