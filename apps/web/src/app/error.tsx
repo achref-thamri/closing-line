@@ -1,7 +1,7 @@
 "use client";
 
 /** Shown when the page cannot load, e.g. the database is unreachable; the worker keeps running either way. */
-export default function DashboardError({ reset }: { error: Error; reset: () => void }) {
+export default function DashboardError({ reset }: { reset: () => void }) {
     return (
         <main className="mx-auto max-w-[88rem] space-y-4 px-4 py-8">
             <h1 className="text-2xl font-semibold">Closing Line</h1>
