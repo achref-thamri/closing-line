@@ -13,4 +13,4 @@ allowBuilds:
 # (GHSA-g3hv-75wg-m249). Our globs are our own, but 11 has the same API. Remove once ESLint allows 11.
 overrides:
     "@esbuild-kit/core-utils>esbuild": ^0.25.0
-    minimatch: ^11.0.1
+    minimatch: ^11.0.31
