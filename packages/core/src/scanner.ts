@@ -14,7 +14,6 @@ export interface PriceQuote {
 export interface ValueOffer {
     bookmaker: string;
     offeredOdds: number;
-    netOdds: number;
     edge: number;
 }
 
@@ -23,8 +22,6 @@ export interface ValueBet {
     bookmaker: string;
     /** The price on offer. */
     offeredOdds: number;
-    /** The price after exchange commission on winnings: what the bet really pays. */
-    netOdds: number;
     fairProbability: number;
     fairOdds: number;
     edge: number;
@@ -50,11 +47,6 @@ export function fairProbabilities(
     return { home, draw, away };
 }
 
-/** Odds after commission on net winnings, as paid by an exchange. */
-export function netOdds(price: number, commission: number): number {
-    return 1 + (price - 1) * (1 - commission);
-}
-
 /**
  * Per selection, the bookmakers whose edge reaches `minEdge` and whose Kelly fraction reaches `minKellyFraction`;
  * the bet is at the best one. Selections whose fair odds reach `maxFairOdds` are left out.
@@ -64,7 +56,6 @@ export function findValueBets(
     fair: Record<Outcome, number>,
     options: {
         sharpBookmaker: string;
-        commission: Readonly<Record<string, number>>;
         minEdge: Readonly<Record<Outcome, number>>;
         maxFairOdds?: number;
         minKellyFraction?: Readonly<Record<Outcome, number>>;
@@ -77,11 +68,10 @@ export function findValueBets(
         const offers: ValueOffer[] = [];
         for (const quote of quotes) {
             if (quote.selection !== selection || quote.bookmaker === options.sharpBookmaker) continue;
-            const net = netOdds(quote.price, options.commission[quote.bookmaker] ?? 0);
-            const value = edge(net, fairProbability);
-            const kelly = kellyFraction(net, fairProbability);
+            const value = edge(quote.price, fairProbability);
+            const kelly = kellyFraction(quote.price, fairProbability);
             if (value >= options.minEdge[selection] && kelly >= (options.minKellyFraction?.[selection] ?? 0)) {
-                offers.push({ bookmaker: quote.bookmaker, offeredOdds: quote.price, netOdds: net, edge: value });
+                offers.push({ bookmaker: quote.bookmaker, offeredOdds: quote.price, edge: value });
             }
         }
         offers.sort((a, b) => b.edge - a.edge);
@@ -99,7 +89,7 @@ export function findValueBets(
 export function bestOffer(
     quotes: readonly PriceQuote[],
     fair: Record<Outcome, number>,
-    options: { sharpBookmaker: string; commission: Readonly<Record<string, number>> },
+    options: { sharpBookmaker: string },
     selection?: Outcome,
 ): ValueBet | undefined {
     const all = findValueBets(quotes, fair, {

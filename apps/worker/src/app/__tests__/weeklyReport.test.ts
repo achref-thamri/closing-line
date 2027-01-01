@@ -48,7 +48,7 @@ async function settledBet(id: string, playerId: string, profitOre: number, settl
         createdAt: new Date(settledAt.getTime() - 86_400_000),
     });
     if (!bet) throw new Error("not placed");
-    await repos.bets.setClosing(bet.id, { fairOdds: 2.4, clv, provisional: true });
+    await repos.bets.setClosing(bet.id, { fairOdds: 2.4, clv });
     await repos.bets.settle(bet.id, { status: profitOre > 0 ? "won" : "lost", profitOre, settledAt });
 }
 

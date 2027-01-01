@@ -59,22 +59,21 @@ export function backtest(matches: readonly PastMatch[], options: BacktestOptions
         const closing = toRecord(devigPower(OUTCOMES.map((outcome) => match.sharpClosing[outcome])));
         const values = findValueBets(quotesOf(match), fair, {
             sharpBookmaker: "pinnacle",
-            commission: {},
             minEdge: { home: options.minEdge, draw: options.minEdge, away: options.minEdge },
             ...(options.maxFairOdds === undefined ? {} : { maxFairOdds: options.maxFairOdds }),
             ...(options.minKellyFraction === undefined ? {} : { minKellyFraction: options.minKellyFraction }),
         });
         for (const value of values) {
-            const stake = kellyStake(bankroll, value.netOdds, value.fairProbability, options.stake);
+            const stake = kellyStake(bankroll, value.offeredOdds, value.fairProbability, options.stake);
             if (stake === 0) continue;
             const wins = outcomeOf(match.homeGoals, match.awayGoals) === value.selection;
-            const result = wins ? stake * (value.netOdds - 1) : -stake;
+            const result = wins ? stake * (value.offeredOdds - 1) : -stake;
             bets++;
             if (wins) won++;
             staked += stake;
             profit += result;
             bankroll += result;
-            clvs.push(closingLineValue(value.netOdds, 1 / closing[value.selection]));
+            clvs.push(closingLineValue(value.offeredOdds, 1 / closing[value.selection]));
             peak = Math.max(peak, bankroll);
             maxDrawdown = Math.max(maxDrawdown, (peak - bankroll) / peak);
         }

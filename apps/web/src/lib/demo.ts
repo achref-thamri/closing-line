@@ -112,7 +112,6 @@ export async function seedDemo(repos: Repositories, now: Date): Promise<void> {
                 await repos.bets.setClosing(placed.id, {
                     fairOdds: closingFairOdds,
                     clv: lockedOdds / closingFairOdds - 1,
-                    provisional: false,
                 });
                 const settlement = settle1x2(
                     { selection: demoBet.selection, stakeOre: demoBet.stakeOre, decimalOdds: lockedOdds },

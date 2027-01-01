@@ -4,7 +4,7 @@ import { bookName, sideName } from "../picks.ts";
 describe("bookName", () => {
     it("names known bookmakers and title-cases the rest", () => {
         expect(bookName("unibet_se")).toBe("Unibet");
-        expect(bookName("betfair_ex_eu")).toBe("Betfair Exchange");
+        expect(bookName("sport888")).toBe("888sport");
         expect(bookName("expekt")).toBe("Expekt");
     });
 });

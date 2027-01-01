@@ -45,7 +45,6 @@ export function testBet(overrides: Partial<Bet> = {}): Bet {
         edgeAtBet: 0.05,
         status: "open",
         closingFairOdds: null,
-        closingProvisional: null,
         clv: null,
         priceGoneAt: null,
         profitOre: null,

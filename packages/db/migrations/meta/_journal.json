@@ -162,6 +162,13 @@
             "when": 1797201138399,
             "tag": "0022_drop_market",
             "breakpoints": true
+        },
+        {
+            "idx": 23,
+            "version": "7",
+            "when": 1798816597781,
+            "tag": "0023_drop_closing_provisional",
+            "breakpoints": true
         }
     ]
 }

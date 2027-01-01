@@ -88,8 +88,6 @@ export const settingsSchema = zod
         referenceBookmakers: zod.array(zod.string().min(1)).default(DEFAULT_REFERENCE_BOOKMAKERS),
         /** Reference bookmaker whose de-vigged prices count as fair. */
         sharpBookmaker: zod.string().min(1).default("pinnacle"),
-        /** Commission on net winnings per exchange in `bookmakers`, e.g. { "betfair_ex_eu": 0.05 }. */
-        exchangeCommission: zod.record(zod.string(), zod.number().min(0).max(0.2)).default({}),
         scanner: zod
             .strictObject({
                 // The edge over Pinnacle's fair price a tip needs. Home and away tips at 2-3% didn't beat the close;
