@@ -12,8 +12,8 @@ Betfair Exchange. The files are also updated only a few times a week.
 ## Decision
 
 The closing price is Pinnacle's de-vigged price in our own last poll before kickoff. That poll's window moved from
-35–5 minutes to 15–2 minutes before kickoff, after team news (published an hour before) is priced in. The values
-are stored as final (`closing_provisional = false`); the column stays for a better source later.
+35–5 minutes to 15–2 minutes before kickoff, after team news (published an hour before) is priced in. A later
+poll in the window overwrites the value.
 
 ## Consequences
 

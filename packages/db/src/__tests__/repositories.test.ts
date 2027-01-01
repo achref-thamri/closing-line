@@ -194,7 +194,7 @@ describe("bets", () => {
     it("records closing odds and settles exactly once", async () => {
         const placed = await repos.bets.place(bet());
         if (!placed) throw new Error("bet not placed");
-        await repos.bets.setClosing(placed.id, { fairOdds: 2.4, clv: 0.0583, provisional: true });
+        await repos.bets.setClosing(placed.id, { fairOdds: 2.4, clv: 0.0583 });
 
         const settledAt = new Date("2026-11-08T18:30:00Z");
         expect(await repos.bets.settle(placed.id, { status: "won", profitOre: 23_100, settledAt })).toBe(true);
@@ -207,7 +207,6 @@ describe("bets", () => {
             settledAt,
             closingFairOdds: 2.4,
             clv: 0.0583,
-            closingProvisional: true,
         });
         expect(await repos.bets.open()).toEqual([]);
     });
@@ -299,8 +298,8 @@ describe("bets", () => {
         await repos.bets.place(bet({ playerId: "friend", stakeOre: 20_000 }));
         const friendWon = await repos.bets.place(bet({ playerId: "friend", selection: "home", stakeOre: 5_000 }));
         await repos.bets.settle(friendWon?.id ?? "", { status: "won", profitOre: 9_000, settledAt });
-        await repos.bets.setClosing(won?.id ?? "", { fairOdds: 2.4, clv: 0.06, provisional: false });
-        await repos.bets.setClosing(lost?.id ?? "", { fairOdds: 3, clv: -0.02, provisional: false });
+        await repos.bets.setClosing(won?.id ?? "", { fairOdds: 2.4, clv: 0.06 });
+        await repos.bets.setClosing(lost?.id ?? "", { fairOdds: 3, clv: -0.02 });
         await repos.bets.settle(won?.id ?? "", { status: "won", profitOre: 23_100, settledAt });
         await repos.bets.settle(lost?.id ?? "", { status: "lost", profitOre: -10_000, settledAt });
 

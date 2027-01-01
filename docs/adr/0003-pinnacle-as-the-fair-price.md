@@ -10,8 +10,7 @@ estimate is the price of a bookmaker that takes large bets from winning customer
 ## Decision
 
 Pinnacle's 1X2 prices, with the margin removed by the power method, are the fair probabilities. A market is judged
-only when all three prices are under ten minutes old. Exchange prices are reduced by their commission on winnings
-before they are compared, and exchange bets are locked at those net odds.
+only when all three prices are under ten minutes old.
 
 ## Consequences
 

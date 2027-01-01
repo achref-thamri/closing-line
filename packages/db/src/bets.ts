@@ -125,14 +125,13 @@ export function betRepository(db: Database) {
                 .returning({ id: bets.id });
             return rows.length > 0;
         },
-        /** Records closing odds and CLV; `provisional` marks values a better closing source may replace later. */
-        async setClosing(id: string, closing: { fairOdds: number; clv: number; provisional: boolean }): Promise<void> {
+        /** Records closing odds and CLV; a later poll overwrites them. */
+        async setClosing(id: string, closing: { fairOdds: number; clv: number }): Promise<void> {
             await db
                 .update(bets)
                 .set({
                     closingFairOdds: closing.fairOdds,
                     clv: closing.clv,
-                    closingProvisional: closing.provisional,
                 })
                 .where(eq(bets.id, id));
         },

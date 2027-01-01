@@ -31,7 +31,6 @@ export interface PollOddsDeps {
         | "bookmakers"
         | "referenceBookmakers"
         | "sharpBookmaker"
-        | "exchangeCommission"
         | "scanner"
         | "startingBankroll"
         | "benchmarkStake"
@@ -115,7 +114,6 @@ export async function pollOdds(deps: PollOddsDeps, league: string, priority: Cre
 
             const best = bestOffer(event.quotes, fair, {
                 sharpBookmaker: config.sharpBookmaker,
-                commission: config.exchangeCommission,
             });
             let reason: Reason;
             if (minutes > config.scanner.maxHoursToKickoff * 60) {
@@ -140,7 +138,7 @@ export async function pollOdds(deps: PollOddsDeps, league: string, priority: Cre
                 reason,
                 bestSelection: best?.selection ?? null,
                 bestBookmaker: best?.bookmaker ?? null,
-                bestOdds: best?.netOdds ?? null,
+                bestOdds: best?.offeredOdds ?? null,
                 bestEdge: best?.edge ?? null,
                 fairHome: fair.home,
                 fairDraw: fair.draw,
@@ -169,7 +167,6 @@ async function scannerBets(
     const { config } = deps;
     const values = findValueBets(event.quotes, fair, {
         sharpBookmaker: config.sharpBookmaker,
-        commission: config.exchangeCommission,
         minEdge: config.scanner.minEdge,
         maxFairOdds: config.scanner.maxFairOdds,
         minKellyFraction: config.scanner.minKellyFraction,
@@ -179,7 +176,7 @@ async function scannerBets(
     for (const value of values) {
         const stake = scannerStake(
             bankroll.availableOre / 100,
-            value.netOdds,
+            value.offeredOdds,
             value.fairProbability,
             config.scanner.stake,
         );
@@ -190,7 +187,7 @@ async function scannerBets(
             fixtureId: event.id,
             selection: value.selection,
             stakeOre: toOre(stake),
-            lockedOdds: value.netOdds,
+            lockedOdds: value.offeredOdds,
             bookmaker: value.bookmaker,
             sharpFairOddsAtBet: value.fairOdds,
             edgeAtBet: value.edge,
@@ -232,12 +229,7 @@ async function checkPriceGone(
 ): Promise<void> {
     const { config } = deps;
     const selection = toOutcome(bet.selection);
-    const best = bestOffer(
-        event.quotes,
-        fair,
-        { sharpBookmaker: config.sharpBookmaker, commission: config.exchangeCommission },
-        selection,
-    );
+    const best = bestOffer(event.quotes, fair, { sharpBookmaker: config.sharpBookmaker }, selection);
     if (best && best.edge >= 0) return;
     // Two polls of the same league can overlap (a slow one and the next); only the one that marks the tip alerts.
     if (!(await deps.repos.bets.markPriceGone(bet.id, now))) return;
@@ -280,7 +272,6 @@ async function recordClosing(deps: PollOddsDeps, event: EventOdds, fair: Record<
         await deps.repos.bets.setClosing(bet.id, {
             fairOdds,
             clv: closingLineValue(bet.lockedOdds, fairOdds),
-            provisional: false,
         });
     }
     return open.length;

@@ -5,7 +5,6 @@ import {
     favourite,
     findValueBets,
     meetsScannerRules,
-    netOdds,
     type PriceQuote,
 } from "../scanner.ts";
 
@@ -26,7 +25,6 @@ const quote = (
 const pinnacle = [quote("pinnacle", "home", 2.96), quote("pinnacle", "draw", 3.43), quote("pinnacle", "away", 2.47)];
 const options = {
     sharpBookmaker: "pinnacle",
-    commission: { betfair_ex_eu: 0.05 },
     minEdge: { home: 0.03, draw: 0.03, away: 0.03 },
 };
 const TEN_MINUTES = 10 * 60_000;
@@ -61,7 +59,7 @@ describe("findValueBets", () => {
             options,
         );
         expect(bets).toHaveLength(1);
-        expect(bets[0]).toMatchObject({ selection: "away", bookmaker: "unibet_se", offeredOdds: 2.7, netOdds: 2.7 });
+        expect(bets[0]).toMatchObject({ selection: "away", bookmaker: "unibet_se", offeredOdds: 2.7 });
         expect(bets[0]?.edge).toBeCloseTo(2.7 * 0.39 - 1);
         expect(bets[0]?.fairOdds).toBeCloseTo(1 / 0.39);
         // Every book above the threshold is offered, best first, so each person can use a book they have.
@@ -69,14 +67,6 @@ describe("findValueBets", () => {
             ["unibet_se", 2.7],
             ["betsson", 2.65],
         ]);
-    });
-
-    it("takes exchange commission off before judging value", () => {
-        // 2.75 looks like 7% value, but after 5% commission it pays 2.6625: 3.8%.
-        const [bet] = findValueBets([quote("betfair_ex_eu", "away", 2.75)], fair, options);
-        expect(bet?.netOdds).toBeCloseTo(2.6625);
-        expect(bet?.edge).toBeCloseTo(2.6625 * 0.39 - 1);
-        expect(findValueBets([quote("betfair_ex_eu", "away", 2.7)], fair, options)).toEqual([]);
     });
 
     it("never bets against the sharp bookmaker itself", () => {
@@ -115,13 +105,6 @@ describe("findValueBets", () => {
         expect(findValueBets(quotes, outsider, { ...options, maxFairOdds: 5 }).map((bet) => bet.selection)).toEqual([
             "home",
         ]);
-    });
-});
-
-describe("netOdds", () => {
-    it("keeps the stake and cuts only the winnings", () => {
-        expect(netOdds(3, 0.05)).toBeCloseTo(2.9);
-        expect(netOdds(3, 0)).toBe(3);
     });
 });
 

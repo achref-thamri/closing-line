@@ -49,7 +49,6 @@ describe("parseConfig", () => {
         ]);
         expect(config.bookmakers).toEqual(["pinnacle", "unibet_se", "leovegas_se"]);
         expect(config.sharpBookmaker).toBe("pinnacle");
-        expect(config.exchangeCommission).toEqual({});
         expect(config.scanner).toEqual({
             minEdge: { home: 0.03, draw: 0.02, away: 0.03 },
             maxSharpAgeMinutes: 10,

@@ -121,8 +121,6 @@ export const bets = pgTable(
         edgeAtBet: doublePrecision("edge_at_bet"),
         status: betStatus().notNull().default("open"),
         closingFairOdds: doublePrecision("closing_fair_odds"),
-        /** True when a better closing source may still replace the value (ADR 0006). */
-        closingProvisional: boolean("closing_provisional"),
         /** Closing line value from the closing price. */
         clv: doublePrecision(),
         /** A scanner tip: when a later poll found no bookmaker paying the fair price any more. */
@@ -210,7 +208,7 @@ export const workerState = pgTable("worker_state", {
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
-/** Telegram conversations in progress, kept here so a restart or deploy does not lose a half-entered bet (ADR 0009). */
+/** Requests to join waiting for the owner's answer, kept here so a restart or deploy does not lose them (ADR 0009). */
 export const chatSessions = pgTable(
     "chat_sessions",
     {

@@ -1,21 +1,15 @@
 export { openDatabase } from "./client.ts";
-export type { Database, DatabaseHandle, DatabaseTarget } from "./client.ts";
-export type { Bet, BetWithFixture, NewBet, Settlement } from "./bets.ts";
+export type { Database, DatabaseHandle } from "./client.ts";
+export type { Bet, BetWithFixture, Settlement } from "./bets.ts";
 export { createRepositories } from "./repositories.ts";
 export type {
     ApiUsage,
-    ChatSession,
-    ChatSessionKind,
-    Decision,
     DecisionReason,
     DecisionWithResult,
     Fixture,
-    JobRun,
     NewDecision,
-    NewFixture,
     NewOddsSnapshot,
     NewPlayer,
-    OddsSnapshot,
     Player,
     Repositories,
 } from "./repositories.ts";

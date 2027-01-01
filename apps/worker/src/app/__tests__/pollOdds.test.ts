@@ -209,20 +209,6 @@ describe("pollOdds", () => {
         totals.mockRestore();
     });
 
-    it("locks exchange bets at the odds after commission", async () => {
-        const poll = {
-            ...deps([event(24 * 60, quotes("betfair_ex_eu", 2.9, 3.4, 2.8))]),
-            config: {
-                ...config,
-                bookmakers: [...config.bookmakers, "betfair_ex_eu"],
-                exchangeCommission: { betfair_ex_eu: 0.05 },
-            },
-        };
-        await pollOdds(poll, "soccer_epl", "scan");
-        const [bet] = await reads.betsOf(SCANNER);
-        expect(bet?.lockedOdds).toBeCloseTo(2.71);
-    });
-
     it("sends no tip on an outsider, however big the edge", async () => {
         const longshot: EventOdds = {
             ...event(24 * 60),
@@ -264,7 +250,6 @@ describe("pollOdds", () => {
         expect(report).toMatchObject({ favouriteBets: 1, closingUpdates: 2 });
 
         const [scanner] = await reads.betsOf(SCANNER);
-        expect(scanner?.closingProvisional).toBe(false);
         expect(scanner?.closingFairOdds).toBeCloseTo(2.542, 3);
         expect(scanner?.clv).toBeCloseTo(2.75 / (scanner?.closingFairOdds ?? 1) - 1);
 

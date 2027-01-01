@@ -17,8 +17,8 @@ const tip: Tip = {
     fairOdds: 2.97,
     minOdds: 3.03,
     offers: [
-        { bookmaker: "unibet_se", offeredOdds: 3.1, netOdds: 3.1, edge: 0.044 },
-        { bookmaker: "nordicbet", offeredOdds: 3.05, netOdds: 3.05, edge: 0.027 },
+        { bookmaker: "unibet_se", offeredOdds: 3.1, edge: 0.044 },
+        { bookmaker: "nordicbet", offeredOdds: 3.05, edge: 0.027 },
     ],
     paperStakeKr: 50,
     seenAt: new Date("2026-11-07T08:02:00Z"),

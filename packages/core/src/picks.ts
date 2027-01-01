@@ -11,8 +11,6 @@ const BOOK_NAMES: ReadonlyMap<string, string> = new Map([
     ["sport888", "888sport"],
     ["casumo", "Casumo"],
     ["coolbet", "Coolbet"],
-    ["betfair_ex_eu", "Betfair Exchange"],
-    ["matchbook", "Matchbook"],
     ["williamhill", "William Hill"],
 ]);
 
